@@ -1,0 +1,112 @@
+{
+  "project": "Personal Expense Tracker (Serverless — AWS DynamoDB & Lambda)",
+  "version": "1.0.0",
+  "region": "ap-south-1",
+  "apiBaseUrl": "https://<API_ID>.execute-api.ap-south-1.amazonaws.com",
+  "cors": {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  },
+  "dynamodb": {
+    "tableName": "Expenses",
+    "billingMode": "PAY_PER_REQUEST",
+    "partitionKey": {
+      "name": "PK",
+      "type": "S",
+      "format": "USER#<userId>"
+    },
+    "sortKey": {
+      "name": "SK",
+      "type": "S",
+      "format": "EXP#<expenseId>"
+    }
+  },
+  "allowedCategories": [
+    "Food",
+    "Travel",
+    "Bills",
+    "Shopping",
+    "Health",
+    "Other"
+  ],
+  "endpoints": {
+    "createExpense": {
+      "method": "POST",
+      "path": "/expenses",
+      "lambdaHandler": "create_expense.lambda_handler",
+      "dynamoOperation": "put_item",
+      "successStatus": 201,
+      "requestBody": {
+        "userId": "string (required, non-empty)",
+        "amount": "number (required, > 0)",
+        "category": "string (required, one of allowedCategories)",
+        "date": "string (required, YYYY-MM-DD)",
+        "note": "string (optional)"
+      },
+      "responses": {
+        "201": {
+          "message": "Expense created successfully",
+          "item": "ExpenseItem"
+        },
+        "400": {
+          "error": "Validation failed",
+          "details": ["string"]
+        }
+      }
+    },
+    "listExpenses": {
+      "method": "GET",
+      "path": "/expenses",
+      "lambdaHandler": "list_expenses.lambda_handler",
+      "dynamoOperation": "query",
+      "successStatus": 200,
+      "queryParameters": {
+        "userId": "string (required)",
+        "category": "string (optional)",
+        "date": "string (optional, YYYY-MM-DD)"
+      },
+      "responses": {
+        "200": {
+          "userId": "string",
+          "count": "number",
+          "totalAmount": "number",
+          "items": ["ExpenseItem"]
+        },
+        "400": {
+          "error": "Query parameter 'userId' is required."
+        }
+      }
+    },
+    "updateExpense": {
+      "method": "PUT",
+      "path": "/expenses/{expenseId}",
+      "lambdaHandler": "update_expense.lambda_handler",
+      "dynamoOperation": "update_item",
+      "successStatus": 200,
+      "pathParameters": {
+        "expenseId": "string (required)"
+      },
+      "requestBody": {
+        "userId": "string (required, non-empty)",
+        "amount": "number (required, > 0)",
+        "category": "string (required, one of allowedCategories)",
+        "date": "string (required, YYYY-MM-DD)",
+        "note": "string (optional)"
+      },
+      "responses": {
+        "200": {
+          "message": "Expense updated successfully",
+          "item": "ExpenseItem"
+        },
+        "400": {
+          "error": "Validation failed",
+          "details": ["string"]
+        },
+        "404": {
+          "error": "Expense not found for the specified userId and expenseId."
+        }
+      }
+    }
+  }
+}

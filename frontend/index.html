@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense Tracker</title>
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --border: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #0F766E;
+      --accent-hover: #115E59;
+      --accent-light: #14B8A6;
+      --accent-soft: #CCFBF1;
+      --danger: #B91C1C;
+      --danger-bg: #FEE2E2;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --radius: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .inline-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .inline-field input {
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--text-primary);
+      background: var(--bg-canvas);
+      width: 120px;
+    }
+
+    .inline-field input.api-input {
+      width: 280px;
+    }
+
+    .inline-field input:focus {
+      outline: 2px solid var(--accent-light);
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    /* Alert Toast */
+    .toast {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 18px;
+      border: 1px solid transparent;
+    }
+
+    .toast.show {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toast.success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #BBF7D0;
+    }
+
+    .toast.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #FECACA;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-value.accent {
+      color: var(--accent);
+    }
+
+    /* Main Workspace Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    /* Form */
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text-primary);
+      background: #FFFFFF;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: 2px solid var(--accent-light);
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #E2E8F0;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filter-bar select,
+    .filter-bar input {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+      background: #FFFFFF;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-canvas);
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .amount-cell {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Category Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-Food { background: #FEF3C7; color: #B45309; }
+    .badge-Travel { background: #DBEAFE; color: #1D4ED8; }
+    .badge-Bills { background: #FEE2E2; color: #B91C1C; }
+    .badge-Shopping { background: #F3E8FF; color: #6D28D9; }
+    .badge-Health { background: #DCFCE7; color: #15803D; }
+    .badge-Other { background: #F1F5F9; color: #334155; }
+
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .inline-field input.api-input {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>Personal Expense Tracker</h1>
+          <p>Serverless AWS DynamoDB &amp; Lambda Ledger</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="inline-field">
+          Active User:
+          <input id="activeUserInput" type="text" value="u_101" placeholder="u_101" />
+        </label>
+        <label class="inline-field">
+          API URL:
+          <input
+            id="apiUrlInput"
+            class="api-input"
+            type="url"
+            placeholder="https://<API_ID>.execute-api.ap-south-1.amazonaws.com"
+          />
+        </label>
+        <button id="loadBtn" class="btn btn-secondary btn-sm" type="button">Sync</button>
+      </div>
+    </header>
+
+    <!-- Feedback Toast -->
+    <div id="toast" class="toast" role="alert">
+      <span id="toastMessage"></span>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <section class="kpi-grid" aria-label="Expense Summary">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Spend (&#8377;)</div>
+        <div id="kpiTotalSpend" class="kpi-value accent">&#8377; 0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Entries</div>
+        <div id="kpiTotalCount" class="kpi-value">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Top Category</div>
+        <div id="kpiTopCategory" class="kpi-value">—</div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="main-grid">
+      <!-- Add / Edit Expense Form -->
+      <section class="card">
+        <div class="card-header">
+          <h2 id="formTitle" class="card-title">Add Expense</h2>
+        </div>
+
+        <form id="expenseForm" novalidate>
+          <div class="form-group">
+            <label for="amountInput">Amount (&#8377;) *</label>
+            <input id="amountInput" type="number" step="0.01" min="0.01" placeholder="250.00" required />
+          </div>
+
+          <div class="form-group">
+            <label for="categoryInput">Category *</label>
+            <select id="categoryInput" required>
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Bills">Bills</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Health">Health</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="dateInput">Date *</label>
+            <input id="dateInput" type="date" required />
+          </div>
+
+          <div class="form-group">
+            <label for="noteInput">Note (Optional)</label>
+            <input id="noteInput" type="text" maxlength="120" placeholder="Lunch at campus cafeteria" />
+          </div>
+
+          <div class="btn-row">
+            <button id="submitBtn" class="btn btn-primary" type="submit">Save Expense</button>
+            <button id="resetBtn" class="btn btn-secondary" type="button">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Expense Ledger & Filters -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Expense Ledger</h2>
+          <div class="filter-bar">
+            <select id="filterCategory" aria-label="Filter by category">
+              <option value="">All Categories</option>
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Bills">Bills</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Health">Health</option>
+              <option value="Other">Other</option>
+            </select>
+            <input id="filterDate" type="date" aria-label="Filter by date" />
+            <button id="clearFiltersBtn" class="btn btn-secondary btn-sm" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody">
+              <tr>
+                <td colspan="5" class="empty-state">
+                  Enter your API Gateway Base URL above and click Sync to load expenses.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Replace with your live Amazon API Gateway HTTP API Base URL (no trailing slash)
+    const DEFAULT_API_BASE_URL = "https://<API_ID>.execute-api.ap-south-1.amazonaws.com";
+
+    const activeUserInput = document.getElementById("activeUserInput");
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    const loadBtn = document.getElementById("loadBtn");
+    const toast = document.getElementById("toast");
+    const toastMessage = document.getElementById("toastMessage");
+
+    const kpiTotalSpend = document.getElementById("kpiTotalSpend");
+    const kpiTotalCount = document.getElementById("kpiTotalCount");
+    const kpiTopCategory = document.getElementById("kpiTopCategory");
+
+    const expenseForm = document.getElementById("expenseForm");
+    const formTitle = document.getElementById("formTitle");
+    const amountInput = document.getElementById("amountInput");
+    const categoryInput = document.getElementById("categoryInput");
+    const dateInput = document.getElementById("dateInput");
+    const noteInput = document.getElementById("noteInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const filterCategory = document.getElementById("filterCategory");
+    const filterDate = document.getElementById("filterDate");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const expenseTableBody = document.getElementById("expenseTableBody");
+
+    let editingExpenseId = null;
+    let currentItems = [];
+
+    function getTodayISO() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function getApiBaseUrl() {
+      const raw = (apiUrlInput.value || DEFAULT_API_BASE_URL).trim().replace(/\/+$/, "");
+      return raw;
+    }
+
+    function isApiConfigured(baseUrl) {
+      return Boolean(baseUrl) && !baseUrl.includes("<API_ID>");
+    }
+
+    function showToast(message, type = "success") {
+      toastMessage.textContent = message;
+      toast.className = `toast show ${type}`;
+    }
+
+    function hideToast() {
+      toast.className = "toast";
+    }
+
+    function formatCurrency(value) {
+      const num = Number(value || 0);
+      return `\u20B9 ${num.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+
+    function resetForm() {
+      editingExpenseId = null;
+      formTitle.textContent = "Add Expense";
+      submitBtn.textContent = "Save Expense";
+      expenseForm.reset();
+      dateInput.value = getTodayISO();
+    }
+
+    function computeTopCategory(items) {
+      if (!items.length) return "—";
+      const totals = {};
+      for (const item of items) {
+        totals[item.category] = (totals[item.category] || 0) + Number(item.amount || 0);
+      }
+      return Object.entries(totals).sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    function renderKPIs(data) {
+      const items = data.items || [];
+      kpiTotalSpend.textContent = formatCurrency(data.totalAmount || 0);
+      kpiTotalCount.textContent = String(data.count || 0);
+      kpiTopCategory.textContent = computeTopCategory(items);
+    }
+
+    function renderTable(items) {
+      currentItems = items;
+      if (!items.length) {
+        expenseTableBody.innerHTML =
+          '<tr><td colspan="5" class="empty-state">No expenses found for the selected filters.</td></tr>';
+        return;
+      }
+
+      expenseTableBody.innerHTML = "";
+      for (const item of items) {
+        const tr = document.createElement("tr");
+
+        const dateTd = document.createElement("td");
+        dateTd.textContent = item.date;
+
+        const catTd = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `badge badge-${item.category}`;
+        badge.textContent = item.category;
+        catTd.appendChild(badge);
+
+        const noteTd = document.createElement("td");
+        noteTd.textContent = item.note || "—";
+
+        const amountTd = document.createElement("td");
+        amountTd.className = "amount-cell";
+        amountTd.textContent = formatCurrency(item.amount);
+
+        const actionTd = document.createElement("td");
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-secondary btn-sm";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => startEdit(item));
+        actionTd.appendChild(editBtn);
+
+        tr.append(dateTd, catTd, noteTd, amountTd, actionTd);
+        expenseTableBody.appendChild(tr);
+      }
+    }
+
+    function startEdit(item) {
+      editingExpenseId = item.expenseId;
+      formTitle.textContent = "Edit Expense";
+      submitBtn.textContent = "Update Expense";
+      amountInput.value = item.amount;
+      categoryInput.value = item.category;
+      dateInput.value = item.date;
+      noteInput.value = item.note || "";
+      hideToast();
+      amountInput.focus();
+    }
+
+    async function fetchExpenses() {
+      const baseUrl = getApiBaseUrl();
+      const userId = activeUserInput.value.trim();
+
+      if (!userId) {
+        showToast("Please enter an Active User ID (e.g. u_101).", "error");
+        return;
+      }
+
+      if (!isApiConfigured(baseUrl)) {
+        showToast(
+          "API Base URL is not configured yet. Deploy API Gateway and paste your live URL above.",
+          "error"
+        );
+        return;
+      }
+
+      localStorage.setItem("expenseTrackerApiUrl", baseUrl);
+      localStorage.setItem("expenseTrackerUserId", userId);
+
+      const params = new URLSearchParams({ userId });
+      if (filterCategory.value) params.set("category", filterCategory.value);
+      if (filterDate.value) params.set("date", filterDate.value);
+
+      try {
+        const res = await fetch(`${baseUrl}/expenses?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to fetch expenses.");
+        }
+        renderKPIs(data);
+        renderTable(data.items || []);
+      } catch (err) {
+        showToast(err.message || "Network error while loading expenses.", "error");
+      }
+    }
+
+    expenseForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      hideToast();
+
+      const baseUrl = getApiBaseUrl();
+      const userId = activeUserInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+      const category = categoryInput.value;
+      const date = dateInput.value;
+      const note = noteInput.value.trim();
+
+      if (!isApiConfigured(baseUrl)) {
+        showToast("Configure your live API Gateway Base URL before saving.", "error");
+        return;
+      }
+      if (!userId) {
+        showToast("Active User ID is required.", "error");
+        return;
+      }
+      if (Number.isNaN(amount) || amount <= 0) {
+        showToast("Amount must be a number greater than 0.", "error");
+        return;
+      }
+      if (!date) {
+        showToast("Please select a valid date.", "error");
+        return;
+      }
+
+      const payload = { userId, amount, category, date, note };
+      const isEdit = Boolean(editingExpenseId);
+      const url = isEdit
+        ? `${baseUrl}/expenses/${encodeURIComponent(editingExpenseId)}`
+        : `${baseUrl}/expenses`;
+
+      try {
+        const res = await fetch(url, {
+          method: isEdit ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = Array.isArray(data.details) ? data.details.join(" ") : data.error;
+          throw new Error(detail || "Request failed.");
+        }
+
+        showToast(
+          isEdit ? "Expense updated successfully." : "Expense created successfully.",
+          "success"
+        );
+        resetForm();
+        await fetchExpenses();
+      } catch (err) {
+        showToast(err.message || "Failed to save expense.", "error");
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      resetForm();
+      hideToast();
+    });
+
+    loadBtn.addEventListener("click", () => {
+      hideToast();
+      fetchExpenses();
+    });
+
+    filterCategory.addEventListener("change", fetchExpenses);
+    filterDate.addEventListener("change", fetchExpenses);
+    clearFiltersBtn.addEventListener("click", () => {
+      filterCategory.value = "";
+      filterDate.value = "";
+      fetchExpenses();
+    });
+
+    // Initialize defaults
+    (function init() {
+      const savedUrl = localStorage.getItem("expenseTrackerApiUrl");
+      const savedUser = localStorage.getItem("expenseTrackerUserId");
+      apiUrlInput.value = savedUrl || DEFAULT_API_BASE_URL;
+      activeUserInput.value = savedUser || "u_101";
+      dateInput.value = getTodayISO();
+
+      if (isApiConfigured(getApiBaseUrl())) {
+        fetchExpenses();
+      }
+    })();
+  </script>
+</body>
+</html>
