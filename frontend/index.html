@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Expense Tracker</title>
+  <title>Personal Expense &amp; Income Tracker</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F766E' stroke-width='2'%3E%3Crect x='2' y='5' width='20' height='14' rx='3'/%3E%3Cpath d='M16 12h4'/%3E%3C/svg%3E"
+  />
   <style>
     :root {
       --bg-canvas: #F8FAFC;
@@ -15,14 +20,13 @@
       --accent: #0F766E;
       --accent-hover: #115E59;
       --accent-light: #14B8A6;
-      --accent-soft: #CCFBF1;
-      --danger: #B91C1C;
-      --danger-bg: #FEE2E2;
-      --success: #15803D;
-      --success-bg: #DCFCE7;
-      --radius: 12px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --income: #15803D;
+      --income-bg: #DCFCE7;
+      --expense: #B91C1C;
+      --expense-bg: #FEE2E2;
+      --radius: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.07);
     }
 
     * {
@@ -33,19 +37,123 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background-color: var(--bg-canvas);
+      background: linear-gradient(180deg, #F1F5F9 0%, #F8FAFC 100%);
       color: var(--text-primary);
       line-height: 1.5;
       min-height: 100vh;
     }
 
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 24px 20px 48px;
+    .hidden {
+      display: none !important;
     }
 
-    /* Header */
+    /* Auth Screen */
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .auth-brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .auth-brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .segmented button.active.income-tab {
+      color: var(--income);
+    }
+
+    .segmented button.active.expense-tab {
+      color: var(--expense);
+    }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 22px 20px 48px;
+    }
+
+    /* Topbar */
     .topbar {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -66,21 +174,9 @@
       gap: 12px;
     }
 
-    .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-light));
-      color: #FFFFFF;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
     .brand h1 {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
     }
 
     .brand p {
@@ -92,39 +188,33 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .inline-field {
-      display: flex;
+    .user-pill {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #F0FDFA;
+      border: 1px solid #CCFBF1;
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
     }
 
-    .inline-field input {
+    .api-input {
       padding: 7px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.875rem;
-      color: var(--text-primary);
+      font-size: 0.82rem;
+      color: var(--text-secondary);
       background: var(--bg-canvas);
-      width: 120px;
+      width: 260px;
     }
 
-    .inline-field input.api-input {
-      width: 280px;
-    }
-
-    .inline-field input:focus {
-      outline: 2px solid var(--accent-light);
-      border-color: var(--accent);
-      background: #FFFFFF;
-    }
-
-    /* Alert Toast */
+    /* Toast */
     .toast {
       display: none;
       padding: 12px 16px;
@@ -139,27 +229,26 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
     }
 
     .toast.success {
-      background: var(--success-bg);
-      color: var(--success);
+      background: var(--income-bg);
+      color: var(--income);
       border-color: #BBF7D0;
     }
 
     .toast.error {
-      background: var(--danger-bg);
-      color: var(--danger);
+      background: var(--expense-bg);
+      color: var(--expense);
       border-color: #FECACA;
     }
 
-    /* KPI Cards */
+    /* KPI Grid */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .kpi-card {
@@ -171,25 +260,84 @@
     }
 
     .kpi-label {
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.76rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--text-muted);
       margin-bottom: 6px;
     }
 
     .kpi-value {
-      font-size: 1.65rem;
+      font-size: 1.55rem;
       font-weight: 700;
-      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
     }
 
-    .kpi-value.accent {
-      color: var(--accent);
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
     }
 
-    /* Main Workspace Grid */
+    .text-income { color: var(--income); }
+    .text-expense { color: var(--expense); }
+    .text-accent { color: var(--accent); }
+
+    /* Analytics Strip */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .bar-track {
+      height: 12px;
+      background: #F1F5F9;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin: 10px 0 8px;
+    }
+
+    .bar-income {
+      background: #16A34A;
+      transition: width 0.3s ease;
+    }
+
+    .bar-expense {
+      background: #DC2626;
+      transition: width 0.3s ease;
+    }
+
+    .breakdown-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 85px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .breakdown-track {
+      height: 8px;
+      background: #F1F5F9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .breakdown-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    /* Main Grid */
     .main-grid {
       display: grid;
       grid-template-columns: 360px 1fr;
@@ -201,36 +349,37 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 22px;
+      padding: 20px 22px;
       box-shadow: var(--shadow-sm);
     }
 
     .card-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
     .card-title {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
     }
 
-    /* Form */
+    /* Forms & Buttons */
     .form-group {
-      margin-bottom: 15px;
+      margin-bottom: 14px;
     }
 
     .form-group label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       color: var(--text-secondary);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .form-group input,
@@ -253,7 +402,7 @@
     .btn-row {
       display: flex;
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
 
     .btn {
@@ -263,7 +412,7 @@
       font-weight: 600;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease;
     }
 
     .btn-primary {
@@ -287,26 +436,54 @@
     }
 
     .btn-sm {
-      padding: 5px 10px;
+      padding: 6px 11px;
       font-size: 0.8rem;
-      border-radius: 6px;
+      border-radius: 7px;
     }
 
-    /* Filter Bar */
-    .filter-bar {
+    .btn-full {
+      width: 100%;
+    }
+
+    /* Filter Bar & Tabs */
+    .ledger-controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
+      gap: 8px;
     }
 
-    .filter-bar select,
-    .filter-bar input {
-      padding: 7px 10px;
+    .tab-pills {
+      display: inline-flex;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 3px;
+    }
+
+    .tab-pills button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .tab-pills button.active {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ledger-controls select,
+    .ledger-controls input {
+      padding: 6px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.85rem;
-      color: var(--text-primary);
+      font-size: 0.82rem;
       background: #FFFFFF;
     }
 
@@ -318,12 +495,12 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.89rem;
     }
 
     th {
       text-align: left;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--text-muted);
@@ -333,7 +510,7 @@
     }
 
     td {
-      padding: 12px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
@@ -350,17 +527,16 @@
 
     .empty-state {
       text-align: center;
-      padding: 36px 16px;
+      padding: 34px 16px;
       color: var(--text-muted);
-      font-size: 0.92rem;
     }
 
-    /* Category Badges */
+    /* Badges */
     .badge {
       display: inline-block;
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
     }
 
@@ -370,23 +546,78 @@
     .badge-Shopping { background: #F3E8FF; color: #6D28D9; }
     .badge-Health { background: #DCFCE7; color: #15803D; }
     .badge-Other { background: #F1F5F9; color: #334155; }
+    .badge-Salary,
+    .badge-Freelance,
+    .badge-Bonus { background: #DCFCE7; color: #15803D; }
+    .badge-Pocket-Money,
+    .badge-Transfer { background: #CCFBF1; color: #0F766E; }
 
-    @media (max-width: 920px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
-      .inline-field input.api-input {
-        width: 100%;
-      }
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .analytics-grid,
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .api-input { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Top Header -->
+  <!-- AUTH VIEW -->
+  <div id="authView" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>Personal Expense Tracker</h1>
+          <p>Sign in to manage income, expenses &amp; net savings</p>
+        </div>
+      </div>
+
+      <div id="authToast" class="toast" role="alert">
+        <span id="authToastMsg"></span>
+      </div>
+
+      <div class="segmented" role="tablist">
+        <button id="tabLogin" type="button" class="active">Login</button>
+        <button id="tabRegister" type="button">Create Account</button>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="form-group">
+          <label for="authUserId">User ID</label>
+          <input id="authUserId" type="text" placeholder="e.g. mahika_das" required />
+        </div>
+
+        <div id="authNameGroup" class="form-group hidden">
+          <label for="authName">Full Name</label>
+          <input id="authName" type="text" placeholder="Mahika Das" />
+        </div>
+
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" placeholder="Minimum 4 characters" required />
+        </div>
+
+        <button id="authSubmitBtn" type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <div class="auth-divider">or</div>
+      <button id="demoLoginBtn" type="button" class="btn btn-secondary btn-full">
+        Continue as Demo User (u_101)
+      </button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboardView" class="container hidden">
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
@@ -396,74 +627,95 @@
           </svg>
         </div>
         <div>
-          <h1>Personal Expense Tracker</h1>
-          <p>Serverless AWS DynamoDB &amp; Lambda Ledger</p>
+          <h1>Personal Finance Tracker</h1>
+          <p>Serverless AWS DynamoDB &amp; Lambda</p>
         </div>
       </div>
 
       <div class="topbar-controls">
-        <label class="inline-field">
-          Active User:
-          <input id="activeUserInput" type="text" value="u_101" placeholder="u_101" />
-        </label>
-        <label class="inline-field">
-          API URL:
-          <input
-            id="apiUrlInput"
-            class="api-input"
-            type="url"
-            placeholder="https://<API_ID>.execute-api.ap-south-1.amazonaws.com"
-          />
-        </label>
-        <button id="loadBtn" class="btn btn-secondary btn-sm" type="button">Sync</button>
+        <span id="userBadge" class="user-pill">User: u_101</span>
+        <input id="apiUrlInput" class="api-input" type="url" aria-label="API Base URL" />
+        <button id="syncBtn" class="btn btn-secondary btn-sm" type="button">Sync</button>
+        <button id="logoutBtn" class="btn btn-secondary btn-sm" type="button">Logout</button>
       </div>
     </header>
 
-    <!-- Feedback Toast -->
     <div id="toast" class="toast" role="alert">
       <span id="toastMessage"></span>
     </div>
 
-    <!-- Summary KPI Cards -->
-    <section class="kpi-grid" aria-label="Expense Summary">
+    <!-- 4 KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Financial Summary">
       <div class="kpi-card">
-        <div class="kpi-label">Total Spend (&#8377;)</div>
-        <div id="kpiTotalSpend" class="kpi-value accent">&#8377; 0.00</div>
+        <div class="kpi-label">Total Income</div>
+        <div id="kpiTotalIncome" class="kpi-value text-income">+&#8377; 0.00</div>
+        <div class="kpi-sub">Salary, pocket money, transfers</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Total Entries</div>
-        <div id="kpiTotalCount" class="kpi-value">0</div>
+        <div class="kpi-label">Total Expenses</div>
+        <div id="kpiTotalExpense" class="kpi-value text-expense">-&#8377; 0.00</div>
+        <div class="kpi-sub">All recorded outgoing spend</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Top Category</div>
-        <div id="kpiTopCategory" class="kpi-value">—</div>
+        <div class="kpi-label">Net Income (Balance)</div>
+        <div id="kpiNetIncome" class="kpi-value text-accent">&#8377; 0.00</div>
+        <div class="kpi-sub">Total Income &minus; Total Expenses</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Savings Rate &amp; Top Spend</div>
+        <div id="kpiSavingsRate" class="kpi-value">0%</div>
+        <div id="kpiTopCategory" class="kpi-sub">Top spend: —</div>
       </div>
     </section>
 
-    <!-- Main Two-Column Workspace -->
+    <!-- Visual Analytics -->
+    <section class="analytics-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Cashflow Overview</h2>
+          <span id="cashflowLabel" class="kpi-sub">No transactions yet</span>
+        </div>
+        <div class="bar-track" aria-hidden="true">
+          <div id="incomeRatioBar" class="bar-income" style="width: 50%"></div>
+          <div id="expenseRatioBar" class="bar-expense" style="width: 50%"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:var(--text-secondary);">
+          <span id="incomeShareText">Income: 0%</span>
+          <span id="expenseShareText">Expenses: 0%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Top Expense Categories</h2>
+        </div>
+        <div id="categoryBreakdown" class="breakdown-list">
+          <div class="kpi-sub">Add expenses to see category distribution.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Form + Ledger -->
     <main class="main-grid">
-      <!-- Add / Edit Expense Form -->
       <section class="card">
         <div class="card-header">
-          <h2 id="formTitle" class="card-title">Add Expense</h2>
+          <h2 id="formTitle" class="card-title">Add Transaction</h2>
         </div>
 
-        <form id="expenseForm" novalidate>
+        <div class="segmented" role="group" aria-label="Transaction Type">
+          <button id="typeExpenseBtn" type="button" class="active expense-tab">- Expense</button>
+          <button id="typeIncomeBtn" type="button" class="income-tab">+ Income</button>
+        </div>
+
+        <form id="transactionForm" novalidate>
           <div class="form-group">
             <label for="amountInput">Amount (&#8377;) *</label>
             <input id="amountInput" type="number" step="0.01" min="0.01" placeholder="250.00" required />
           </div>
 
           <div class="form-group">
-            <label for="categoryInput">Category *</label>
-            <select id="categoryInput" required>
-              <option value="Food">Food</option>
-              <option value="Travel">Travel</option>
-              <option value="Bills">Bills</option>
-              <option value="Shopping">Shopping</option>
-              <option value="Health">Health</option>
-              <option value="Other">Other</option>
-            </select>
+            <label id="categoryLabel" for="categoryInput">Category *</label>
+            <select id="categoryInput" required></select>
           </div>
 
           <div class="form-group">
@@ -473,7 +725,7 @@
 
           <div class="form-group">
             <label for="noteInput">Note (Optional)</label>
-            <input id="noteInput" type="text" maxlength="120" placeholder="Lunch at campus cafeteria" />
+            <input id="noteInput" type="text" maxlength="120" placeholder="Lunch / Monthly allowance" />
           </div>
 
           <div class="btn-row">
@@ -483,20 +735,16 @@
         </form>
       </section>
 
-      <!-- Expense Ledger & Filters -->
       <section class="card">
         <div class="card-header">
-          <h2 class="card-title">Expense Ledger</h2>
-          <div class="filter-bar">
-            <select id="filterCategory" aria-label="Filter by category">
-              <option value="">All Categories</option>
-              <option value="Food">Food</option>
-              <option value="Travel">Travel</option>
-              <option value="Bills">Bills</option>
-              <option value="Shopping">Shopping</option>
-              <option value="Health">Health</option>
-              <option value="Other">Other</option>
-            </select>
+          <h2 class="card-title">Transaction Ledger</h2>
+          <div class="ledger-controls">
+            <div class="tab-pills" role="tablist">
+              <button type="button" data-type="" class="active">All</button>
+              <button type="button" data-type="expense">Expenses</button>
+              <button type="button" data-type="income">Income</button>
+            </div>
+            <select id="filterCategory" aria-label="Filter by category or source"></select>
             <input id="filterDate" type="date" aria-label="Filter by date" />
             <button id="clearFiltersBtn" class="btn btn-secondary btn-sm" type="button">Clear</button>
           </div>
@@ -507,17 +755,16 @@
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Category</th>
+                <th>Type</th>
+                <th>Category / Source</th>
                 <th>Note</th>
                 <th>Amount</th>
                 <th>Action</th>
               </tr>
             </thead>
-            <tbody id="expenseTableBody">
+            <tbody id="transactionTableBody">
               <tr>
-                <td colspan="5" class="empty-state">
-                  Enter your API Gateway Base URL above and click Sync to load expenses.
-                </td>
+                <td colspan="6" class="empty-state">Loading transactions...</td>
               </tr>
             </tbody>
           </table>
@@ -527,108 +774,265 @@
   </div>
 
   <script>
-    // Replace with your live Amazon API Gateway HTTP API Base URL (no trailing slash)
     const DEFAULT_API_BASE_URL = "https://yfnp4isfk3.execute-api.ap-south-1.amazonaws.com";
 
-    const activeUserInput = document.getElementById("activeUserInput");
+    const EXPENSE_CATEGORIES = ["Food", "Travel", "Bills", "Shopping", "Health", "Other"];
+    const INCOME_SOURCES = ["Salary", "Pocket Money", "Transfer", "Freelance", "Bonus", "Other"];
+
+    // Auth elements
+    const authView = document.getElementById("authView");
+    const dashboardView = document.getElementById("dashboardView");
+    const authToast = document.getElementById("authToast");
+    const authToastMsg = document.getElementById("authToastMsg");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+    const authForm = document.getElementById("authForm");
+    const authUserId = document.getElementById("authUserId");
+    const authNameGroup = document.getElementById("authNameGroup");
+    const authName = document.getElementById("authName");
+    const authPassword = document.getElementById("authPassword");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const demoLoginBtn = document.getElementById("demoLoginBtn");
+
+    // Dashboard elements
+    const userBadge = document.getElementById("userBadge");
     const apiUrlInput = document.getElementById("apiUrlInput");
-    const loadBtn = document.getElementById("loadBtn");
+    const syncBtn = document.getElementById("syncBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
     const toast = document.getElementById("toast");
     const toastMessage = document.getElementById("toastMessage");
 
-    const kpiTotalSpend = document.getElementById("kpiTotalSpend");
-    const kpiTotalCount = document.getElementById("kpiTotalCount");
+    const kpiTotalIncome = document.getElementById("kpiTotalIncome");
+    const kpiTotalExpense = document.getElementById("kpiTotalExpense");
+    const kpiNetIncome = document.getElementById("kpiNetIncome");
+    const kpiSavingsRate = document.getElementById("kpiSavingsRate");
     const kpiTopCategory = document.getElementById("kpiTopCategory");
+    const cashflowLabel = document.getElementById("cashflowLabel");
+    const incomeRatioBar = document.getElementById("incomeRatioBar");
+    const expenseRatioBar = document.getElementById("expenseRatioBar");
+    const incomeShareText = document.getElementById("incomeShareText");
+    const expenseShareText = document.getElementById("expenseShareText");
+    const categoryBreakdown = document.getElementById("categoryBreakdown");
 
-    const expenseForm = document.getElementById("expenseForm");
     const formTitle = document.getElementById("formTitle");
+    const typeExpenseBtn = document.getElementById("typeExpenseBtn");
+    const typeIncomeBtn = document.getElementById("typeIncomeBtn");
+    const transactionForm = document.getElementById("transactionForm");
     const amountInput = document.getElementById("amountInput");
+    const categoryLabel = document.getElementById("categoryLabel");
     const categoryInput = document.getElementById("categoryInput");
     const dateInput = document.getElementById("dateInput");
     const noteInput = document.getElementById("noteInput");
     const submitBtn = document.getElementById("submitBtn");
     const resetBtn = document.getElementById("resetBtn");
 
+    const typeFilterBtns = document.querySelectorAll(".tab-pills button");
     const filterCategory = document.getElementById("filterCategory");
     const filterDate = document.getElementById("filterDate");
     const clearFiltersBtn = document.getElementById("clearFiltersBtn");
-    const expenseTableBody = document.getElementById("expenseTableBody");
+    const transactionTableBody = document.getElementById("transactionTableBody");
 
-    let editingExpenseId = null;
-    let currentItems = [];
+    let authMode = "login";
+    let currentUser = null;
+    let activeFormType = "expense";
+    let activeFilterType = "";
+    let editingId = null;
 
     function getTodayISO() {
       return new Date().toISOString().split("T")[0];
     }
 
     function getApiBaseUrl() {
-      const raw = (apiUrlInput.value || DEFAULT_API_BASE_URL).trim().replace(/\/+$/, "");
-      return raw;
+      return (apiUrlInput.value || localStorage.getItem("expenseTrackerApiUrl") || DEFAULT_API_BASE_URL)
+        .trim()
+        .replace(/\/+$/, "");
     }
 
-    function isApiConfigured(baseUrl) {
-      return Boolean(baseUrl) && !baseUrl.includes("<API_ID>");
-    }
-
-    function showToast(message, type = "success") {
-      toastMessage.textContent = message;
-      toast.className = `toast show ${type}`;
-    }
-
-    function hideToast() {
-      toast.className = "toast";
-    }
-
-    function formatCurrency(value) {
-      const num = Number(value || 0);
-      return `\u20B9 ${num.toLocaleString("en-IN", {
+    function formatCurrency(val) {
+      return `\u20B9 ${Math.abs(Number(val || 0)).toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`;
     }
 
-    function resetForm() {
-      editingExpenseId = null;
-      formTitle.textContent = "Add Expense";
-      submitBtn.textContent = "Save Expense";
-      expenseForm.reset();
-      dateInput.value = getTodayISO();
+    function showToast(el, msgEl, message, type = "success") {
+      msgEl.textContent = message;
+      el.className = `toast show ${type}`;
     }
 
-    function computeTopCategory(items) {
-      if (!items.length) return "—";
-      const totals = {};
-      for (const item of items) {
-        totals[item.category] = (totals[item.category] || 0) + Number(item.amount || 0);
+    function hideToast(el) {
+      el.className = "toast";
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      hideToast(authToast);
+      if (mode === "register") {
+        tabRegister.classList.add("active");
+        tabLogin.classList.remove("active");
+        authNameGroup.classList.remove("hidden");
+        authSubmitBtn.textContent = "Create Account";
+      } else {
+        tabLogin.classList.add("active");
+        tabRegister.classList.remove("active");
+        authNameGroup.classList.add("hidden");
+        authSubmitBtn.textContent = "Sign In";
       }
-      return Object.entries(totals).sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    function populateCategoryOptions(txType, selectedValue = "") {
+      const options = txType === "income" ? INCOME_SOURCES : EXPENSE_CATEGORIES;
+      categoryLabel.textContent = txType === "income" ? "Income Source *" : "Category *";
+      categoryInput.innerHTML = "";
+      for (const opt of options) {
+        const el = document.createElement("option");
+        el.value = opt;
+        el.textContent = opt;
+        categoryInput.appendChild(el);
+      }
+      if (selectedValue && options.includes(selectedValue)) {
+        categoryInput.value = selectedValue;
+      }
+    }
+
+    function populateFilterCategories() {
+      const combined = Array.from(new Set([...EXPENSE_CATEGORIES, ...INCOME_SOURCES]));
+      filterCategory.innerHTML = '<option value="">All Categories / Sources</option>';
+      for (const opt of combined) {
+        const el = document.createElement("option");
+        el.value = opt;
+        el.textContent = opt;
+        filterCategory.appendChild(el);
+      }
+    }
+
+    function setFormType(txType) {
+      activeFormType = txType;
+      if (txType === "income") {
+        typeIncomeBtn.classList.add("active");
+        typeExpenseBtn.classList.remove("active");
+        submitBtn.textContent = editingId ? "Update Income" : "Save Income";
+      } else {
+        typeExpenseBtn.classList.add("active");
+        typeIncomeBtn.classList.remove("active");
+        submitBtn.textContent = editingId ? "Update Expense" : "Save Expense";
+      }
+      populateCategoryOptions(txType);
+    }
+
+    function resetForm() {
+      editingId = null;
+      formTitle.textContent = "Add Transaction";
+      typeExpenseBtn.disabled = false;
+      typeIncomeBtn.disabled = false;
+      transactionForm.reset();
+      dateInput.value = getTodayISO();
+      setFormType("expense");
+    }
+
+    function enterDashboard(user) {
+      currentUser = user;
+      localStorage.setItem("expenseTrackerSession", JSON.stringify(user));
+      userBadge.textContent = `${user.name} (@${user.userId})`;
+      apiUrlInput.value = localStorage.getItem("expenseTrackerApiUrl") || DEFAULT_API_BASE_URL;
+      authView.classList.add("hidden");
+      dashboardView.classList.remove("hidden");
+      resetForm();
+      fetchTransactions();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem("expenseTrackerSession");
+      dashboardView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      hideToast(toast);
     }
 
     function renderKPIs(data) {
+      const totalIncome = Number(data.totalIncome || 0);
+      const totalExpense = Number(data.totalExpense || 0);
+      const netIncome = Number(data.netIncome ?? totalIncome - totalExpense);
       const items = data.items || [];
-      kpiTotalSpend.textContent = formatCurrency(data.totalAmount || 0);
-      kpiTotalCount.textContent = String(data.count || 0);
-      kpiTopCategory.textContent = computeTopCategory(items);
+
+      kpiTotalIncome.textContent = `+${formatCurrency(totalIncome)}`;
+      kpiTotalExpense.textContent = `-${formatCurrency(totalExpense)}`;
+      kpiNetIncome.textContent = `${netIncome < 0 ? "-" : ""}${formatCurrency(netIncome)}`;
+      kpiNetIncome.className = `kpi-value ${netIncome >= 0 ? "text-income" : "text-expense"}`;
+
+      const savingsRate = totalIncome > 0 ? Math.round((netIncome / totalIncome) * 100) : 0;
+      kpiSavingsRate.textContent = `${savingsRate}%`;
+
+      const expenseItems = items.filter((i) => (i.type || "expense") === "expense");
+      const totals = {};
+      for (const item of expenseItems) {
+        totals[item.category] = (totals[item.category] || 0) + Number(item.amount || 0);
+      }
+      const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      kpiTopCategory.textContent = sorted.length ? `Top spend: ${sorted[0][0]}` : "Top spend: —";
+
+      // Cashflow ratio bar
+      const combined = totalIncome + totalExpense;
+      if (combined > 0) {
+        const incPct = Math.round((totalIncome / combined) * 100);
+        const expPct = 100 - incPct;
+        incomeRatioBar.style.width = `${incPct}%`;
+        expenseRatioBar.style.width = `${expPct}%`;
+        incomeShareText.textContent = `Income: ${incPct}% (${formatCurrency(totalIncome)})`;
+        expenseShareText.textContent = `Expenses: ${expPct}% (${formatCurrency(totalExpense)})`;
+        cashflowLabel.textContent = netIncome >= 0 ? "Surplus" : "Deficit";
+      } else {
+        incomeRatioBar.style.width = "50%";
+        expenseRatioBar.style.width = "50%";
+        incomeShareText.textContent = "Income: 0%";
+        expenseShareText.textContent = "Expenses: 0%";
+        cashflowLabel.textContent = "No transactions yet";
+      }
+
+      // Top expense categories breakdown
+      if (!sorted.length) {
+        categoryBreakdown.innerHTML = '<div class="kpi-sub">Add expenses to see category distribution.</div>';
+      } else {
+        const maxVal = sorted[0][1];
+        categoryBreakdown.innerHTML = "";
+        for (const [cat, amt] of sorted.slice(0, 4)) {
+          const pct = maxVal > 0 ? Math.round((amt / maxVal) * 100) : 0;
+          const row = document.createElement("div");
+          row.className = "breakdown-row";
+          row.innerHTML = `
+            <span>${cat}</span>
+            <div class="breakdown-track"><div class="breakdown-fill" style="width:${pct}%"></div></div>
+            <span style="text-align:right; font-weight:600;">${formatCurrency(amt)}</span>
+          `;
+          categoryBreakdown.appendChild(row);
+        }
+      }
     }
 
     function renderTable(items) {
-      currentItems = items;
       if (!items.length) {
-        expenseTableBody.innerHTML =
-          '<tr><td colspan="5" class="empty-state">No expenses found for the selected filters.</td></tr>';
+        transactionTableBody.innerHTML =
+          '<tr><td colspan="6" class="empty-state">No transactions found for the selected filters.</td></tr>';
         return;
       }
 
-      expenseTableBody.innerHTML = "";
+      transactionTableBody.innerHTML = "";
       for (const item of items) {
+        const txType = item.type || "expense";
+        const isIncome = txType === "income";
         const tr = document.createElement("tr");
 
         const dateTd = document.createElement("td");
         dateTd.textContent = item.date;
 
+        const typeTd = document.createElement("td");
+        typeTd.textContent = isIncome ? "Income" : "Expense";
+        typeTd.className = isIncome ? "text-income" : "text-expense";
+        typeTd.style.fontWeight = "600";
+
         const catTd = document.createElement("td");
         const badge = document.createElement("span");
-        badge.className = `badge badge-${item.category}`;
+        badge.className = `badge badge-${String(item.category).replace(/\s+/g, "-")}`;
         badge.textContent = item.category;
         catTd.appendChild(badge);
 
@@ -636,8 +1040,8 @@
         noteTd.textContent = item.note || "—";
 
         const amountTd = document.createElement("td");
-        amountTd.className = "amount-cell";
-        amountTd.textContent = formatCurrency(item.amount);
+        amountTd.className = `amount-cell ${isIncome ? "text-income" : "text-expense"}`;
+        amountTd.textContent = `${isIncome ? "+" : "-"}${formatCurrency(item.amount)}`;
 
         const actionTd = document.createElement("td");
         const editBtn = document.createElement("button");
@@ -647,92 +1051,132 @@
         editBtn.addEventListener("click", () => startEdit(item));
         actionTd.appendChild(editBtn);
 
-        tr.append(dateTd, catTd, noteTd, amountTd, actionTd);
-        expenseTableBody.appendChild(tr);
+        tr.append(dateTd, typeTd, catTd, noteTd, amountTd, actionTd);
+        transactionTableBody.appendChild(tr);
       }
     }
 
     function startEdit(item) {
-      editingExpenseId = item.expenseId;
-      formTitle.textContent = "Edit Expense";
-      submitBtn.textContent = "Update Expense";
+      const txType = item.type || "expense";
+      editingId = item.expenseId;
+      formTitle.textContent = txType === "income" ? "Edit Income" : "Edit Expense";
+      setFormType(txType);
+      typeExpenseBtn.disabled = true;
+      typeIncomeBtn.disabled = true;
+      populateCategoryOptions(txType, item.category);
       amountInput.value = item.amount;
-      categoryInput.value = item.category;
       dateInput.value = item.date;
       noteInput.value = item.note || "";
-      hideToast();
+      hideToast(toast);
       amountInput.focus();
     }
 
-    async function fetchExpenses() {
+    async function fetchTransactions() {
+      if (!currentUser) return;
       const baseUrl = getApiBaseUrl();
-      const userId = activeUserInput.value.trim();
-
-      if (!userId) {
-        showToast("Please enter an Active User ID (e.g. u_101).", "error");
-        return;
-      }
-
-      if (!isApiConfigured(baseUrl)) {
-        showToast(
-          "API Base URL is not configured yet. Deploy API Gateway and paste your live URL above.",
-          "error"
-        );
-        return;
-      }
-
       localStorage.setItem("expenseTrackerApiUrl", baseUrl);
-      localStorage.setItem("expenseTrackerUserId", userId);
 
-      const params = new URLSearchParams({ userId });
+      const params = new URLSearchParams({ userId: currentUser.userId });
+      if (activeFilterType) params.set("type", activeFilterType);
       if (filterCategory.value) params.set("category", filterCategory.value);
       if (filterDate.value) params.set("date", filterDate.value);
 
       try {
         const res = await fetch(`${baseUrl}/expenses?${params.toString()}`);
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Failed to fetch expenses.");
-        }
+        if (!res.ok) throw new Error(data.error || "Failed to load transactions.");
         renderKPIs(data);
         renderTable(data.items || []);
       } catch (err) {
-        showToast(err.message || "Network error while loading expenses.", "error");
+        showToast(toast, toastMessage, err.message || "Network error loading ledger.", "error");
       }
     }
 
-    expenseForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      hideToast();
+    // Auth listeners
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabRegister.addEventListener("click", () => setAuthMode("register"));
 
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideToast(authToast);
+
+      const userId = authUserId.value.trim().toLowerCase();
+      const name = authName.value.trim();
+      const password = authPassword.value;
       const baseUrl = getApiBaseUrl();
-      const userId = activeUserInput.value.trim();
+
+      if (!userId || !password) {
+        showToast(authToast, authToastMsg, "User ID and password are required.", "error");
+        return;
+      }
+
+      const endpoint = authMode === "register" ? "/auth/register" : "/auth/login";
+      const payload = authMode === "register" ? { userId, name, password } : { userId, password };
+
+      try {
+        const res = await fetch(`${baseUrl}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = Array.isArray(data.details) ? data.details.join(" ") : data.error;
+          throw new Error(detail || "Authentication failed.");
+        }
+        enterDashboard(data.user);
+      } catch (err) {
+        showToast(authToast, authToastMsg, err.message || "Auth request failed.", "error");
+      }
+    });
+
+    demoLoginBtn.addEventListener("click", () => {
+      enterDashboard({ userId: "u_101", name: "Demo User" });
+    });
+
+    // Dashboard listeners
+    typeExpenseBtn.addEventListener("click", () => setFormType("expense"));
+    typeIncomeBtn.addEventListener("click", () => setFormType("income"));
+    resetBtn.addEventListener("click", () => {
+      resetForm();
+      hideToast(toast);
+    });
+    syncBtn.addEventListener("click", () => {
+      hideToast(toast);
+      fetchTransactions();
+    });
+    logoutBtn.addEventListener("click", logout);
+
+    transactionForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideToast(toast);
+
       const amount = parseFloat(amountInput.value);
       const category = categoryInput.value;
       const date = dateInput.value;
       const note = noteInput.value.trim();
 
-      if (!isApiConfigured(baseUrl)) {
-        showToast("Configure your live API Gateway Base URL before saving.", "error");
-        return;
-      }
-      if (!userId) {
-        showToast("Active User ID is required.", "error");
-        return;
-      }
       if (Number.isNaN(amount) || amount <= 0) {
-        showToast("Amount must be a number greater than 0.", "error");
+        showToast(toast, toastMessage, "Amount must be greater than 0.", "error");
         return;
       }
       if (!date) {
-        showToast("Please select a valid date.", "error");
+        showToast(toast, toastMessage, "Please select a valid date.", "error");
         return;
       }
 
-      const payload = { userId, amount, category, date, note };
-      const isEdit = Boolean(editingExpenseId);
+      const baseUrl = getApiBaseUrl();
+      const payload = {
+        userId: currentUser.userId,
+        type: activeFormType,
+        amount,
+        category,
+        date,
+        note,
+      };
+      const isEdit = Boolean(editingId);
       const url = isEdit
-        ? `${baseUrl}/expenses/${encodeURIComponent(editingExpenseId)}`
+        ? `${baseUrl}/expenses/${encodeURIComponent(editingId)}`
         : `${baseUrl}/expenses`;
 
       try {
@@ -744,48 +1188,57 @@
         const data = await res.json();
         if (!res.ok) {
           const detail = Array.isArray(data.details) ? data.details.join(" ") : data.error;
-          throw new Error(detail || "Request failed.");
+          throw new Error(detail || "Failed to save transaction.");
         }
-
         showToast(
-          isEdit ? "Expense updated successfully." : "Expense created successfully.",
+          toast,
+          toastMessage,
+          data.message || "Transaction saved successfully.",
           "success"
         );
         resetForm();
-        await fetchExpenses();
+        await fetchTransactions();
       } catch (err) {
-        showToast(err.message || "Failed to save expense.", "error");
+        showToast(toast, toastMessage, err.message || "Save failed.", "error");
       }
     });
 
-    resetBtn.addEventListener("click", () => {
-      resetForm();
-      hideToast();
+    typeFilterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        typeFilterBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilterType = btn.dataset.type || "";
+        fetchTransactions();
+      });
     });
 
-    loadBtn.addEventListener("click", () => {
-      hideToast();
-      fetchExpenses();
-    });
-
-    filterCategory.addEventListener("change", fetchExpenses);
-    filterDate.addEventListener("change", fetchExpenses);
+    filterCategory.addEventListener("change", fetchTransactions);
+    filterDate.addEventListener("change", fetchTransactions);
     clearFiltersBtn.addEventListener("click", () => {
+      activeFilterType = "";
+      typeFilterBtns.forEach((b) => b.classList.toggle("active", b.dataset.type === ""));
       filterCategory.value = "";
       filterDate.value = "";
-      fetchExpenses();
+      fetchTransactions();
     });
 
-    // Initialize defaults
+    // Init
     (function init() {
-      const savedUrl = localStorage.getItem("expenseTrackerApiUrl");
-      const savedUser = localStorage.getItem("expenseTrackerUserId");
-      apiUrlInput.value = savedUrl || DEFAULT_API_BASE_URL;
-      activeUserInput.value = savedUser || "u_101";
+      populateFilterCategories();
+      populateCategoryOptions("expense");
       dateInput.value = getTodayISO();
 
-      if (isApiConfigured(getApiBaseUrl())) {
-        fetchExpenses();
+      const savedSession = localStorage.getItem("expenseTrackerSession");
+      if (savedSession) {
+        try {
+          const user = JSON.parse(savedSession);
+          if (user && user.userId) {
+            enterDashboard(user);
+            return;
+          }
+        } catch (_) {
+          localStorage.removeItem("expenseTrackerSession");
+        }
       }
     })();
   </script>

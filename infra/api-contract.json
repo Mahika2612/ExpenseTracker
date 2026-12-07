@@ -1,6 +1,6 @@
 {
-  "project": "Personal Expense Tracker (Serverless — AWS DynamoDB & Lambda)",
-  "version": "1.0.0",
+  "project": "Personal Expense & Income Tracker (Serverless — AWS DynamoDB & Lambda)",
+  "version": "1.1.0",
   "region": "ap-south-1",
   "apiBaseUrl": "https://yfnp4isfk3.execute-api.ap-south-1.amazonaws.com",
   "cors": {
@@ -19,7 +19,7 @@
     "sortKey": {
       "name": "SK",
       "type": "S",
-      "format": "EXP#<expenseId>"
+      "format": "EXP#<expenseId> | INC#<incomeId> | PROFILE"
     }
   },
   "allowedCategories": [
@@ -30,7 +30,29 @@
     "Health",
     "Other"
   ],
+  "allowedIncomeSources": [
+    "Salary",
+    "Pocket Money",
+    "Transfer",
+    "Freelance",
+    "Bonus",
+    "Other"
+  ],
   "endpoints": {
+    "registerUser": {
+      "method": "POST",
+      "path": "/auth/register",
+      "lambdaHandler": "auth.lambda_handler",
+      "dynamoOperation": "put_item",
+      "successStatus": 201
+    },
+    "loginUser": {
+      "method": "POST",
+      "path": "/auth/login",
+      "lambdaHandler": "auth.lambda_handler",
+      "dynamoOperation": "get_item",
+      "successStatus": 200
+    },
     "createExpense": {
       "method": "POST",
       "path": "/expenses",
@@ -39,20 +61,11 @@
       "successStatus": 201,
       "requestBody": {
         "userId": "string (required, non-empty)",
+        "type": "string (optional, 'expense' | 'income', defaults to 'expense')",
         "amount": "number (required, > 0)",
-        "category": "string (required, one of allowedCategories)",
+        "category": "string (required, allowedCategories or allowedIncomeSources)",
         "date": "string (required, YYYY-MM-DD)",
         "note": "string (optional)"
-      },
-      "responses": {
-        "201": {
-          "message": "Expense created successfully",
-          "item": "ExpenseItem"
-        },
-        "400": {
-          "error": "Validation failed",
-          "details": ["string"]
-        }
       }
     },
     "listExpenses": {
@@ -63,19 +76,9 @@
       "successStatus": 200,
       "queryParameters": {
         "userId": "string (required)",
+        "type": "string (optional, 'expense' | 'income')",
         "category": "string (optional)",
         "date": "string (optional, YYYY-MM-DD)"
-      },
-      "responses": {
-        "200": {
-          "userId": "string",
-          "count": "number",
-          "totalAmount": "number",
-          "items": ["ExpenseItem"]
-        },
-        "400": {
-          "error": "Query parameter 'userId' is required."
-        }
       }
     },
     "updateExpense": {
@@ -83,30 +86,7 @@
       "path": "/expenses/{expenseId}",
       "lambdaHandler": "update_expense.lambda_handler",
       "dynamoOperation": "update_item",
-      "successStatus": 200,
-      "pathParameters": {
-        "expenseId": "string (required)"
-      },
-      "requestBody": {
-        "userId": "string (required, non-empty)",
-        "amount": "number (required, > 0)",
-        "category": "string (required, one of allowedCategories)",
-        "date": "string (required, YYYY-MM-DD)",
-        "note": "string (optional)"
-      },
-      "responses": {
-        "200": {
-          "message": "Expense updated successfully",
-          "item": "ExpenseItem"
-        },
-        "400": {
-          "error": "Validation failed",
-          "details": ["string"]
-        },
-        "404": {
-          "error": "Expense not found for the specified userId and expenseId."
-        }
-      }
+      "successStatus": 200
     }
   }
 }

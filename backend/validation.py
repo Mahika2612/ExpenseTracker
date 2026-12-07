@@ -2,7 +2,10 @@ import json
 from datetime import datetime
 from decimal import Decimal
 
-ALLOWED_CATEGORIES = {"Food", "Travel", "Bills", "Shopping", "Health", "Other"}
+ALLOWED_EXPENSE_CATEGORIES = {"Food", "Travel", "Bills", "Shopping", "Health", "Other"}
+ALLOWED_INCOME_SOURCES = {"Salary", "Pocket Money", "Transfer", "Freelance", "Bonus", "Other"}
+ALLOWED_CATEGORIES = ALLOWED_EXPENSE_CATEGORIES
+ALLOWED_TYPES = {"expense", "income"}
 
 
 class DecimalEncoder(json.JSONEncoder):
@@ -29,11 +32,16 @@ def build_response(status_code: int, body: dict) -> dict:
 
 
 def validate_expense(payload: dict) -> list[str]:
-    """Validate an expense payload and return a list of error messages."""
+    """Validate an expense or income payload and return a list of error messages."""
     if not isinstance(payload, dict):
         return ["Request body must be a JSON object."]
 
     errors = []
+
+    tx_type = payload.get("type", "expense")
+    if tx_type not in ALLOWED_TYPES:
+        errors.append("type must be either 'expense' or 'income'.")
+        tx_type = "expense"
 
     user_id = payload.get("userId")
     if not user_id or not isinstance(user_id, str) or not user_id.strip():
@@ -47,10 +55,10 @@ def validate_expense(payload: dict) -> list[str]:
         errors.append("amount must be a valid number.")
 
     category = payload.get("category")
-    if category not in ALLOWED_CATEGORIES:
-        errors.append(
-            f"category must be one of: {', '.join(sorted(ALLOWED_CATEGORIES))}."
-        )
+    allowed = ALLOWED_INCOME_SOURCES if tx_type == "income" else ALLOWED_EXPENSE_CATEGORIES
+    if category not in allowed:
+        label = "source" if tx_type == "income" else "category"
+        errors.append(f"{label} must be one of: {', '.join(sorted(allowed))}.")
 
     date_str = payload.get("date", "")
     if not isinstance(date_str, str):

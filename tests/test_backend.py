@@ -16,34 +16,22 @@ def _install_boto3_stubs():
     if "boto3" in sys.modules:
         return
 
-    class _KeyExpr:
-        def __init__(self, name):
-            self.name = name
-
-        def eq(self, value):
-            return ("eq", self.name, value)
-
-        def begins_with(self, value):
-            return ("begins_with", self.name, value)
-
-    class _AndExpr:
-        def __init__(self, left, right):
-            self.left = left
-            self.right = right
-
-    class _KeyCondition(_KeyExpr):
-        def eq(self, value):
-            return _KeyConditionResult(("eq", self.name, value))
-
-        def begins_with(self, value):
-            return _KeyConditionResult(("begins_with", self.name, value))
-
     class _KeyConditionResult:
         def __init__(self, expr):
             self.expr = expr
 
         def __and__(self, other):
-            return _AndExpr(self.expr, other.expr)
+            return ("and", self.expr, other.expr)
+
+    class _KeyCondition:
+        def __init__(self, name):
+            self.name = name
+
+        def eq(self, value):
+            return _KeyConditionResult(("eq", self.name, value))
+
+        def begins_with(self, value):
+            return _KeyConditionResult(("begins_with", self.name, value))
 
     class _ClientError(Exception):
         def __init__(self, error_response, operation_name):
@@ -75,6 +63,7 @@ import validation  # noqa: E402
 import create_expense  # noqa: E402
 import list_expenses  # noqa: E402
 import update_expense  # noqa: E402
+import auth  # noqa: E402
 from botocore.exceptions import ClientError  # noqa: E402
 
 
@@ -86,6 +75,17 @@ class TestValidation(unittest.TestCase):
             "category": "Food",
             "date": "2026-12-04",
             "note": "Lunch",
+        }
+        self.assertEqual(validation.validate_expense(payload), [])
+
+    def test_valid_income_payload_returns_no_errors(self):
+        payload = {
+            "userId": "u_101",
+            "type": "income",
+            "amount": 5000,
+            "category": "Pocket Money",
+            "date": "2026-12-04",
+            "note": "Monthly allowance",
         }
         self.assertEqual(validation.validate_expense(payload), [])
 
@@ -149,6 +149,29 @@ class TestLambdaHandlers(unittest.TestCase):
         self.assertTrue(body["item"]["SK"].startswith("EXP#exp_"))
         mock_table.put_item.assert_called_once()
 
+    def test_create_income_success(self):
+        mock_table = MagicMock()
+        create_expense.table = mock_table
+
+        event = {
+            "body": json.dumps(
+                {
+                    "userId": "u_101",
+                    "type": "income",
+                    "amount": 1500,
+                    "category": "Salary",
+                    "date": "2026-12-04",
+                    "note": "Stipend",
+                }
+            )
+        }
+        res = create_expense.lambda_handler(event, None)
+        self.assertEqual(res["statusCode"], 201)
+        body = json.loads(res["body"])
+        self.assertEqual(body["message"], "Income created successfully")
+        self.assertEqual(body["item"]["type"], "income")
+        self.assertTrue(body["item"]["SK"].startswith("INC#inc_"))
+
     def test_create_expense_invalid_amount_returns_400(self):
         mock_table = MagicMock()
         create_expense.table = mock_table
@@ -167,23 +190,33 @@ class TestLambdaHandlers(unittest.TestCase):
         self.assertEqual(res["statusCode"], 400)
         mock_table.put_item.assert_not_called()
 
-    def test_list_expenses_filters_and_sums(self):
+    def test_list_expenses_filters_and_computes_net_income(self):
         mock_table = MagicMock()
         mock_table.query.return_value = {
             "Items": [
                 {
+                    "PK": "USER#u_101",
+                    "SK": "PROFILE",
+                    "userId": "u_101",
+                    "name": "Mahika",
+                },
+                {
+                    "SK": "EXP#exp_1",
                     "expenseId": "exp_1",
                     "userId": "u_101",
+                    "type": "expense",
                     "amount": Decimal("250.00"),
                     "category": "Food",
                     "date": "2026-12-04",
                     "createdAt": "2026-12-04T12:00:00Z",
                 },
                 {
-                    "expenseId": "exp_2",
+                    "SK": "INC#inc_1",
+                    "expenseId": "inc_1",
                     "userId": "u_101",
-                    "amount": Decimal("400.00"),
-                    "category": "Travel",
+                    "type": "income",
+                    "amount": Decimal("1000.00"),
+                    "category": "Pocket Money",
                     "date": "2026-12-03",
                     "createdAt": "2026-12-03T10:00:00Z",
                 },
@@ -197,14 +230,16 @@ class TestLambdaHandlers(unittest.TestCase):
         self.assertEqual(res["statusCode"], 200)
         body = json.loads(res["body"])
         self.assertEqual(body["count"], 2)
-        self.assertEqual(body["totalAmount"], 650.0)
+        self.assertEqual(body["totalIncome"], 1000.0)
+        self.assertEqual(body["totalExpense"], 250.0)
+        self.assertEqual(body["netIncome"], 750.0)
 
-        res_filtered = list_expenses.lambda_handler(
-            {"queryStringParameters": {"userId": "u_101", "category": "Food"}}, None
+        res_income = list_expenses.lambda_handler(
+            {"queryStringParameters": {"userId": "u_101", "type": "income"}}, None
         )
-        body_filtered = json.loads(res_filtered["body"])
-        self.assertEqual(body_filtered["count"], 1)
-        self.assertEqual(body_filtered["totalAmount"], 250.0)
+        body_income = json.loads(res_income["body"])
+        self.assertEqual(body_income["count"], 1)
+        self.assertEqual(body_income["totalAmount"], 1000.0)
 
     def test_update_expense_success_and_not_found(self):
         mock_table = MagicMock()
@@ -240,6 +275,43 @@ class TestLambdaHandlers(unittest.TestCase):
         )
         res_missing = update_expense.lambda_handler(event, None)
         self.assertEqual(res_missing["statusCode"], 404)
+
+
+class TestAuthHandler(unittest.TestCase):
+    def test_register_and_login_flow(self):
+        mock_table = MagicMock()
+        auth.table = mock_table
+
+        reg_event = {
+            "rawPath": "/auth/register",
+            "body": json.dumps(
+                {"userId": "mahika", "name": "Mahika Das", "password": "secret123"}
+            ),
+        }
+        res_reg = auth.lambda_handler(reg_event, None)
+        self.assertEqual(res_reg["statusCode"], 201)
+        stored_item = mock_table.put_item.call_args.kwargs["Item"]
+        self.assertEqual(stored_item["PK"], "USER#mahika")
+        self.assertEqual(stored_item["SK"], "PROFILE")
+
+        mock_table.get_item.return_value = {"Item": stored_item}
+        login_ok = auth.lambda_handler(
+            {
+                "rawPath": "/auth/login",
+                "body": json.dumps({"userId": "mahika", "password": "secret123"}),
+            },
+            None,
+        )
+        self.assertEqual(login_ok["statusCode"], 200)
+
+        login_bad = auth.lambda_handler(
+            {
+                "rawPath": "/auth/login",
+                "body": json.dumps({"userId": "mahika", "password": "wrong"}),
+            },
+            None,
+        )
+        self.assertEqual(login_bad["statusCode"], 401)
 
 
 if __name__ == "__main__":
