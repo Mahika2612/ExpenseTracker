@@ -2,7 +2,7 @@
   "project": "Personal Expense Tracker (Serverless — AWS DynamoDB & Lambda)",
   "version": "1.0.0",
   "region": "ap-south-1",
-  "apiBaseUrl": "https://<API_ID>.execute-api.ap-south-1.amazonaws.com",
+  "apiBaseUrl": "https://yfnp4isfk3.execute-api.ap-south-1.amazonaws.com",
   "cors": {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
