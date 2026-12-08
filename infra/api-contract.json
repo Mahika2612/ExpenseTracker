@@ -1,0 +1,92 @@
+{
+  "project": "Personal Expense & Income Tracker (Serverless — AWS DynamoDB & Lambda)",
+  "version": "1.1.0",
+  "region": "ap-south-1",
+  "apiBaseUrl": "https://yfnp4isfk3.execute-api.ap-south-1.amazonaws.com",
+  "cors": {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  },
+  "dynamodb": {
+    "tableName": "Expenses",
+    "billingMode": "PAY_PER_REQUEST",
+    "partitionKey": {
+      "name": "PK",
+      "type": "S",
+      "format": "USER#<userId>"
+    },
+    "sortKey": {
+      "name": "SK",
+      "type": "S",
+      "format": "EXP#<expenseId> | INC#<incomeId> | PROFILE"
+    }
+  },
+  "allowedCategories": [
+    "Food",
+    "Travel",
+    "Bills",
+    "Shopping",
+    "Health",
+    "Other"
+  ],
+  "allowedIncomeSources": [
+    "Salary",
+    "Pocket Money",
+    "Transfer",
+    "Freelance",
+    "Bonus",
+    "Other"
+  ],
+  "endpoints": {
+    "registerUser": {
+      "method": "POST",
+      "path": "/auth/register",
+      "lambdaHandler": "auth.lambda_handler",
+      "dynamoOperation": "put_item",
+      "successStatus": 201
+    },
+    "loginUser": {
+      "method": "POST",
+      "path": "/auth/login",
+      "lambdaHandler": "auth.lambda_handler",
+      "dynamoOperation": "get_item",
+      "successStatus": 200
+    },
+    "createExpense": {
+      "method": "POST",
+      "path": "/expenses",
+      "lambdaHandler": "create_expense.lambda_handler",
+      "dynamoOperation": "put_item",
+      "successStatus": 201,
+      "requestBody": {
+        "userId": "string (required, non-empty)",
+        "type": "string (optional, 'expense' | 'income', defaults to 'expense')",
+        "amount": "number (required, > 0)",
+        "category": "string (required, allowedCategories or allowedIncomeSources)",
+        "date": "string (required, YYYY-MM-DD)",
+        "note": "string (optional)"
+      }
+    },
+    "listExpenses": {
+      "method": "GET",
+      "path": "/expenses",
+      "lambdaHandler": "list_expenses.lambda_handler",
+      "dynamoOperation": "query",
+      "successStatus": 200,
+      "queryParameters": {
+        "userId": "string (required)",
+        "type": "string (optional, 'expense' | 'income')",
+        "category": "string (optional)",
+        "date": "string (optional, YYYY-MM-DD)"
+      }
+    },
+    "updateExpense": {
+      "method": "PUT",
+      "path": "/expenses/{expenseId}",
+      "lambdaHandler": "update_expense.lambda_handler",
+      "dynamoOperation": "update_item",
+      "successStatus": 200
+    }
+  }
+}
