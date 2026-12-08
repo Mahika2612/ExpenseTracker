@@ -124,6 +124,85 @@ class TestValidation(unittest.TestCase):
         self.assertEqual(res["statusCode"], 200)
         self.assertEqual(json.loads(res["body"]), {"amount": 250.5})
 
+    def test_nan_and_infinity_amounts_fail_validation(self):
+        for bad_amount in (float("nan"), float("inf"), float("-inf"), "NaN", "Infinity", "-Infinity"):
+            payload = {
+                "userId": "u_101",
+                "amount": bad_amount,
+                "category": "Food",
+                "date": "2026-12-04",
+            }
+            errors = validation.validate_expense(payload)
+            self.assertIn("amount must be a finite number greater than 0.", errors)
+
+    def test_invalid_type_values_fail_validation(self):
+        for bad_type in ("transfer", None, 123, ["expense"]):
+            payload = {
+                "userId": "u_101",
+                "type": bad_type,
+                "amount": 100,
+                "category": "Food",
+                "date": "2026-12-04",
+            }
+            errors = validation.validate_expense(payload)
+            self.assertIn("type must be either 'expense' or 'income'.", errors)
+
+    def test_note_max_length_and_sanitization(self):
+        too_long = {
+            "userId": "u_101",
+            "amount": 100,
+            "category": "Food",
+            "date": "2026-12-04",
+            "note": "a" * 201,
+        }
+        errors_long = validation.validate_expense(too_long)
+        self.assertIn("note must be at most 200 characters.", errors_long)
+
+        null_byte = {
+            "userId": "u_101",
+            "amount": 100,
+            "category": "Food",
+            "date": "2026-12-04",
+            "note": "Lunch\x00test",
+        }
+        self.assertIn("note contains invalid null characters.", validation.validate_expense(null_byte))
+
+        exact_boundary = {
+            "userId": "u_101",
+            "amount": 100,
+            "category": "Food",
+            "date": "2026-12-04",
+            "note": f"   {'a' * 200}   ",
+        }
+        self.assertEqual(validation.validate_expense(exact_boundary), [])
+        self.assertEqual(validation.sanitize_note("  Coffee\x07 break  "), "Coffee break")
+
+    def test_non_padded_and_invalid_dates_fail(self):
+        for bad_date in ("2026-1-4", "2026-02-30", 20261204):
+            payload = {
+                "userId": "u_101",
+                "amount": 100,
+                "category": "Food",
+                "date": bad_date,
+            }
+            errors = validation.validate_expense(payload)
+            self.assertIn("date must follow YYYY-MM-DD format.", errors)
+
+    def test_non_dict_payload_and_unhashable_category_fail(self):
+        self.assertEqual(
+            validation.validate_expense(["not", "a", "dict"]),
+            ["Request body must be a JSON object."],
+        )
+        errors = validation.validate_expense(
+            {
+                "userId": "u_101",
+                "amount": 100,
+                "category": ["Food"],
+                "date": "2026-12-04",
+            }
+        )
+        self.assertTrue(any("category must be one of:" in err for err in errors))
+
 
 class TestLambdaHandlers(unittest.TestCase):
     def test_create_expense_success(self):
@@ -276,6 +355,54 @@ class TestLambdaHandlers(unittest.TestCase):
         res_missing = update_expense.lambda_handler(event, None)
         self.assertEqual(res_missing["statusCode"], 404)
 
+    def test_create_expense_nan_amount_returns_400(self):
+        mock_table = MagicMock()
+        create_expense.table = mock_table
+
+        event = {
+            "body": json.dumps(
+                {
+                    "userId": "u_101",
+                    "amount": "NaN",
+                    "category": "Food",
+                    "date": "2026-12-04",
+                }
+            )
+        }
+        res = create_expense.lambda_handler(event, None)
+        self.assertEqual(res["statusCode"], 400)
+        body = json.loads(res["body"])
+        self.assertIn("amount must be a finite number greater than 0.", body["details"])
+        mock_table.put_item.assert_not_called()
+
+    def test_malformed_json_bodies_return_400(self):
+        mock_table = MagicMock()
+        create_expense.table = mock_table
+        update_expense.table = mock_table
+
+        res_create = create_expense.lambda_handler({"body": "{bad-json"}, None)
+        self.assertEqual(res_create["statusCode"], 400)
+        self.assertEqual(json.loads(res_create["body"])["error"], "Invalid JSON request body.")
+
+        res_update = update_expense.lambda_handler(
+            {"pathParameters": {"expenseId": "exp_1"}, "body": "{bad-json"}, None
+        )
+        self.assertEqual(res_update["statusCode"], 400)
+        self.assertEqual(json.loads(res_update["body"])["error"], "Invalid JSON request body.")
+
+    def test_list_expenses_missing_user_id_returns_400(self):
+        mock_table = MagicMock()
+        list_expenses.table = mock_table
+
+        for qs in ({}, None, {"userId": "   "}):
+            res = list_expenses.lambda_handler({"queryStringParameters": qs}, None)
+            self.assertEqual(res["statusCode"], 400)
+            self.assertEqual(
+                json.loads(res["body"])["error"],
+                "Query parameter 'userId' is required.",
+            )
+        mock_table.query.assert_not_called()
+
 
 class TestAuthHandler(unittest.TestCase):
     def test_register_and_login_flow(self):
@@ -312,6 +439,33 @@ class TestAuthHandler(unittest.TestCase):
             None,
         )
         self.assertEqual(login_bad["statusCode"], 401)
+
+    def test_duplicate_user_registration_returns_409(self):
+        mock_table = MagicMock()
+        mock_table.put_item.side_effect = ClientError(
+            {"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem"
+        )
+        auth.table = mock_table
+
+        res = auth.lambda_handler(
+            {
+                "rawPath": "/auth/register",
+                "body": json.dumps(
+                    {"userId": "mahika", "name": "Mahika Das", "password": "secret123"}
+                ),
+            },
+            None,
+        )
+        self.assertEqual(res["statusCode"], 409)
+        self.assertEqual(
+            json.loads(res["body"])["error"],
+            "An account with this User ID already exists.",
+        )
+
+    def test_auth_malformed_json_returns_400(self):
+        res = auth.lambda_handler({"rawPath": "/auth/login", "body": "{bad-json"}, None)
+        self.assertEqual(res["statusCode"], 400)
+        self.assertEqual(json.loads(res["body"])["error"], "Invalid JSON request body.")
 
 
 if __name__ == "__main__":
