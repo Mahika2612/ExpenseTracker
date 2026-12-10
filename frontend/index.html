@@ -691,23 +691,76 @@
     .budget-fill.over { background: #EF4444; }
 
     .jar-card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 12px;
+      padding: 14px;
       border-radius: 12px;
       background: var(--bg-app);
-      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .jar-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .jar-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .jar-actions input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.82rem;
     }
     .bill-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 11px 12px;
+      padding: 12px;
       border-radius: 12px;
       background: var(--bg-app);
+      border: 1px solid var(--border);
       margin-bottom: 10px;
+    }
+    .due-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .due-ok { background: var(--income-bg); color: var(--income); }
+    .due-soon { background: #FEF3C7; color: #B45309; }
+    .due-over { background: var(--expense-bg); color: var(--expense); }
+
+    .alert-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(220, 38, 38, 0.28);
+      background: var(--expense-bg);
+      color: var(--expense);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .alert-banner.warn {
+      border-color: rgba(217, 119, 6, 0.3);
+      background: #FEF3C7;
+      color: #B45309;
     }
 
     /* Table & Controls */
@@ -1004,6 +1057,8 @@
           <button id="openQuickDrawerBtn" class="btn btn-primary" type="button">+ Quick Add</button>
         </div>
 
+        <div id="budgetAlertsBox" class="hidden"></div>
+
         <div class="bento-top">
           <div class="pulse-card">
             <div>
@@ -1037,6 +1092,14 @@
               <div class="insight-item"><span class="insight-dot"></span><span>Loading insights...</span></div>
             </div>
           </div>
+        </div>
+
+        <div id="overviewGoalsCard" class="card hidden">
+          <div class="card-header">
+            <h3 class="card-title">Savings Goals Progress</h3>
+            <button id="manageGoalsBtn" class="btn btn-secondary btn-sm" type="button">Manage Jars</button>
+          </div>
+          <div id="overviewGoalsList" class="breakdown-list"></div>
         </div>
 
         <div class="overview-grid">
@@ -1164,8 +1227,8 @@
             <form id="billForm" style="display:grid; gap:8px; margin-bottom:14px;">
               <input id="billNameInput" type="text" placeholder="Bill (e.g. Wi-Fi, Rent)" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
               <div style="display:flex; gap:8px;">
-                <input id="billAmtInput" type="number" min="1" placeholder="Amount ₹" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
-                <input id="billDayInput" type="number" min="1" max="31" placeholder="Due Day" style="width:90px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+                <input id="billAmtInput" type="number" min="1" step="0.01" placeholder="Amount ₹" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+                <input id="billDueDateInput" type="date" aria-label="Bill due date" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
                 <button class="btn btn-primary btn-sm" type="submit">Add</button>
               </div>
             </form>
@@ -1417,10 +1480,13 @@
     const jarTargetInput = document.getElementById("jarTargetInput");
     const jarSavedInput = document.getElementById("jarSavedInput");
     const jarsList = document.getElementById("jarsList");
+    const budgetAlertsBox = document.getElementById("budgetAlertsBox");
+    const overviewGoalsCard = document.getElementById("overviewGoalsCard");
+    const overviewGoalsList = document.getElementById("overviewGoalsList");
     const billForm = document.getElementById("billForm");
     const billNameInput = document.getElementById("billNameInput");
     const billAmtInput = document.getElementById("billAmtInput");
-    const billDayInput = document.getElementById("billDayInput");
+    const billDueDateInput = document.getElementById("billDueDateInput");
     const billsList = document.getElementById("billsList");
 
     // Form & Drawer DOM
@@ -1580,8 +1646,66 @@
     }
     function saveStore(name, val) { localStorage.setItem(storageKey(name), JSON.stringify(val)); }
 
+    function renderBudgetAlertsAndGoals() {
+      if (!currentUser) return;
+      const budgets = loadStore("budgets", {});
+      const currMonth = getTodayISO().slice(0, 7);
+      const monthSpendByCat = {};
+      for (const item of allItemsCache) {
+        if ((item.type || "expense") !== "expense") continue;
+        if (!String(item.date || "").startsWith(currMonth)) continue;
+        monthSpendByCat[item.category] = (monthSpendByCat[item.category] || 0) + Number(item.amount || 0);
+      }
+
+      const exceeded = [];
+      const nearLimit = [];
+      for (const [cat, limit] of Object.entries(budgets)) {
+        const spent = monthSpendByCat[cat] || 0;
+        if (spent > limit) {
+          exceeded.push(`${cat} exceeded by ${formatCurrency(spent - limit)}`);
+        } else if (limit > 0 && spent / limit >= 0.8) {
+          nearLimit.push(`${cat} at ${Math.round((spent / limit) * 100)}%`);
+        }
+      }
+
+      if (exceeded.length || nearLimit.length) {
+        budgetAlertsBox.className = `alert-banner ${exceeded.length ? "" : "warn"}`;
+        const msg = exceeded.length
+          ? `Budget Exceeded: ${exceeded.join(" • ")}`
+          : `Budget Warning: ${nearLimit.join(" • ")}`;
+        budgetAlertsBox.innerHTML = `
+          <span>${msg}</span>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="navigateTo('planning')">Review Budgets</button>
+        `;
+      } else {
+        budgetAlertsBox.className = "hidden";
+        budgetAlertsBox.innerHTML = "";
+      }
+
+      // Overview Savings Goals Progress
+      const jars = loadStore("jars", []);
+      if (!jars.length) {
+        overviewGoalsCard.classList.add("hidden");
+      } else {
+        overviewGoalsCard.classList.remove("hidden");
+        overviewGoalsList.innerHTML = jars.map((jar) => {
+          const pct = Math.min(100, Math.round((jar.saved / Math.max(1, jar.target)) * 100));
+          const remaining = Math.max(0, jar.target - jar.saved);
+          const status = remaining === 0 ? "Goal Reached!" : `${formatCurrency(remaining)} to go`;
+          return `
+            <div class="breakdown-row" style="grid-template-columns: 140px 1fr 185px;">
+              <span style="font-weight:600;">${jar.name}</span>
+              <div class="breakdown-track"><div class="breakdown-fill income" style="width:${pct}%"></div></div>
+              <span class="mono" style="text-align:right; font-size:0.8rem;">${pct}% &bull; ${status}</span>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
     function renderPlanning() {
       if (!currentUser) return;
+      renderBudgetAlertsAndGoals();
       const budgets = loadStore("budgets", {});
       const currMonth = getTodayISO().slice(0, 7);
       const monthSpendByCat = {};
@@ -1595,23 +1719,30 @@
       if (!budgetEntries.length) {
         categoryBudgetsList.innerHTML = '<p class="kpi-sub">No category limits set yet.</p>';
       } else {
-        categoryBudgetsList.innerHTML = budgetEntries.map(([cat, limit]) => {
+        categoryBudgetsList.innerHTML = "";
+        budgetEntries.forEach(([cat, limit]) => {
           const spent = monthSpendByCat[cat] || 0;
           const pct = Math.min(100, Math.round((spent / limit) * 100));
           const cls = spent > limit ? "over" : pct >= 80 ? "warn" : "";
-          return `
-            <div class="budget-item">
-              <div class="budget-item-head">
-                <span>${cat}</span>
-                <span class="mono">${formatCurrency(spent)} / ${formatCurrency(limit)}</span>
-              </div>
-              <div class="budget-track"><div class="budget-fill ${cls}" style="width:${pct}%"></div></div>
+          const div = document.createElement("div");
+          div.className = "budget-item";
+          div.innerHTML = `
+            <div class="budget-item-head">
+              <span>${cat}</span>
+              <span class="mono">${formatCurrency(spent)} / ${formatCurrency(limit)} <button class="btn btn-ghost btn-sm" type="button" title="Remove budget">&times;</button></span>
             </div>
+            <div class="budget-track"><div class="budget-fill ${cls}" style="width:${pct}%"></div></div>
           `;
-        }).join("");
+          div.querySelector("button").addEventListener("click", () => {
+            delete budgets[cat];
+            saveStore("budgets", budgets);
+            renderPlanning();
+          });
+          categoryBudgetsList.appendChild(div);
+        });
       }
 
-      // Savings Jars
+      // Savings Jars (customizable add/set/delete)
       const jars = loadStore("jars", []);
       if (!jars.length) {
         jarsList.innerHTML = '<p class="kpi-sub">Create a savings jar above to track goals.</p>';
@@ -1619,21 +1750,47 @@
         jarsList.innerHTML = "";
         jars.forEach((jar, idx) => {
           const pct = Math.min(100, Math.round((jar.saved / Math.max(1, jar.target)) * 100));
+          const remaining = Math.max(0, jar.target - jar.saved);
           const div = document.createElement("div");
           div.className = "jar-card";
           div.innerHTML = `
-            <svg width="48" height="48" viewBox="0 0 48 48" style="transform:rotate(-90deg); flex-shrink:0;">
-              <circle cx="24" cy="24" r="18" fill="none" stroke="var(--border)" stroke-width="6" />
-              <circle cx="24" cy="24" r="18" fill="none" stroke="#10B981" stroke-width="6" stroke-dasharray="${(pct / 100) * 113} 113" />
-            </svg>
-            <div style="flex:1;">
-              <div style="font-weight:700; font-size:0.9rem;">${jar.name}</div>
-              <div class="kpi-sub mono">${formatCurrency(jar.saved)} / ${formatCurrency(jar.target)} (${pct}%)</div>
+            <div class="jar-top">
+              <svg width="46" height="46" viewBox="0 0 46 46" style="transform:rotate(-90deg); flex-shrink:0;">
+                <circle cx="23" cy="23" r="17" fill="none" stroke="var(--border)" stroke-width="6" />
+                <circle cx="23" cy="23" r="17" fill="none" stroke="#10B981" stroke-width="6" stroke-dasharray="${(pct / 100) * 107} 107" />
+              </svg>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:0.92rem;">${jar.name}</strong>
+                  <button class="btn btn-ghost btn-sm jar-del" type="button" title="Delete jar">&times;</button>
+                </div>
+                <div class="kpi-sub mono">${formatCurrency(jar.saved)} / ${formatCurrency(jar.target)} (${pct}%)</div>
+                <div class="kpi-sub">${remaining === 0 ? "Goal reached!" : `${formatCurrency(remaining)} remaining`}</div>
+              </div>
             </div>
-            <button class="btn btn-secondary btn-sm" type="button">+&#8377;500</button>
+            <div class="jar-actions">
+              <input type="number" min="0" step="1" placeholder="Amount ₹" aria-label="Custom savings amount" />
+              <button class="btn btn-primary btn-sm jar-add" type="button">+ Add</button>
+              <button class="btn btn-secondary btn-sm jar-set" type="button">Set</button>
+            </div>
           `;
-          div.querySelector("button").addEventListener("click", () => {
-            jars[idx].saved += 500;
+          const amtBox = div.querySelector("input");
+          div.querySelector(".jar-add").addEventListener("click", () => {
+            const val = parseFloat(amtBox.value);
+            if (Number.isNaN(val) || val <= 0) return;
+            jars[idx].saved += val;
+            saveStore("jars", jars);
+            renderPlanning();
+          });
+          div.querySelector(".jar-set").addEventListener("click", () => {
+            const val = parseFloat(amtBox.value);
+            if (Number.isNaN(val) || val < 0) return;
+            jars[idx].saved = val;
+            saveStore("jars", jars);
+            renderPlanning();
+          });
+          div.querySelector(".jar-del").addEventListener("click", () => {
+            jars.splice(idx, 1);
             saveStore("jars", jars);
             renderPlanning();
           });
@@ -1641,23 +1798,49 @@
         });
       }
 
-      // Recurring Bills
+      // Recurring Bills with real date countdown
       const bills = loadStore("bills", []);
       if (!bills.length) {
         billsList.innerHTML = '<p class="kpi-sub">Add recurring bills (Rent, Wi-Fi) above.</p>';
       } else {
         billsList.innerHTML = "";
-        bills.forEach((bill) => {
+        const today = new Date(getTodayISO() + "T00:00:00");
+        bills.forEach((bill, idx) => {
+          const dueStr = bill.dueDate || `${currMonth}-${String(bill.day || 1).padStart(2, "0")}`;
+          const dueObj = new Date(dueStr + "T00:00:00");
+          const diffDays = Math.round((dueObj - today) / 86400000);
+          const isPaidThisMonth = bill.lastPaidMonth === currMonth;
+
+          let badgeText = "";
+          let badgeCls = "due-soon";
+          if (isPaidThisMonth) {
+            badgeText = "Paid this month";
+            badgeCls = "due-ok";
+          } else if (diffDays < 0) {
+            badgeText = `Overdue by ${Math.abs(diffDays)}d (${dueStr})`;
+            badgeCls = "due-over";
+          } else if (diffDays === 0) {
+            badgeText = "Due today";
+            badgeCls = "due-over";
+          } else {
+            badgeText = `Due in ${diffDays}d (${dueStr})`;
+            badgeCls = diffDays <= 5 ? "due-soon" : "due-ok";
+          }
+
           const row = document.createElement("div");
           row.className = "bill-row";
           row.innerHTML = `
             <div>
               <div style="font-weight:700; font-size:0.88rem;">${bill.name}</div>
-              <div class="kpi-sub mono">${formatCurrency(bill.amount)} &bull; Due day ${bill.day}</div>
+              <div class="kpi-sub mono">${formatCurrency(bill.amount)}</div>
+              <span class="due-pill ${badgeCls}">${badgeText}</span>
             </div>
-            <button class="btn btn-primary btn-sm" type="button">Mark Paid</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn btn-primary btn-sm bill-pay" type="button">${isPaidThisMonth ? "Paid Again" : "Mark Paid"}</button>
+              <button class="btn btn-ghost btn-sm bill-del" type="button" title="Delete bill">&times;</button>
+            </div>
           `;
-          row.querySelector("button").addEventListener("click", async (e) => {
+          row.querySelector(".bill-pay").addEventListener("click", async (e) => {
             const btn = e.currentTarget;
             btn.disabled = true;
             btn.textContent = "Logging...";
@@ -1670,6 +1853,8 @@
                 date: getTodayISO(),
                 note: `Recurring: ${bill.name}`,
               });
+              bills[idx].lastPaidMonth = currMonth;
+              saveStore("bills", bills);
               showToast(globalToast, globalToastMsg, `Logged ${bill.name} to Expenses.`, "success");
               await fetchAllTransactions();
             } catch (err) {
@@ -1678,6 +1863,11 @@
               btn.disabled = false;
               btn.textContent = "Mark Paid";
             }
+          });
+          row.querySelector(".bill-del").addEventListener("click", () => {
+            bills.splice(idx, 1);
+            saveStore("bills", bills);
+            renderPlanning();
           });
           billsList.appendChild(row);
         });
@@ -2053,6 +2243,7 @@
     }));
 
     document.getElementById("viewAllBtn").addEventListener("click", () => navigateTo("transactions"));
+    document.getElementById("manageGoalsBtn").addEventListener("click", () => navigateTo("planning"));
     logoutBtn.addEventListener("click", logout);
 
     // Quick-Add Drawer
@@ -2191,12 +2382,13 @@
       e.preventDefault();
       const name = billNameInput.value.trim();
       const amount = parseFloat(billAmtInput.value);
-      const day = parseInt(billDayInput.value, 10);
-      if (!name || Number.isNaN(amount) || amount <= 0 || Number.isNaN(day)) return;
+      const dueDate = billDueDateInput.value;
+      if (!name || Number.isNaN(amount) || amount <= 0 || !dueDate) return;
       const bills = loadStore("bills", []);
-      bills.push({ name, amount, day });
+      bills.push({ name, amount, dueDate });
       saveStore("bills", bills);
       billForm.reset();
+      billDueDateInput.value = getTodayISO();
       renderPlanning();
     });
 
@@ -2247,6 +2439,7 @@
       filterCategory.options[0].textContent = "All Categories / Sources";
       fillSelect(categoryInput, EXPENSE_CATEGORIES);
       dateInput.value = getTodayISO();
+      billDueDateInput.value = getTodayISO();
 
       const saved = localStorage.getItem("expenseTrackerSession");
       if (saved) {
