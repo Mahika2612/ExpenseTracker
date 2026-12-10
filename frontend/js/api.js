@@ -209,3 +209,15 @@ async function updateTransaction(expenseId, payload) {
   }
   return data;
 }
+
+async function deleteTransaction(expenseId, userId) {
+  const res = await fetch(
+    `${API_BASE_URL}/expenses/${encodeURIComponent(expenseId)}?userId=${encodeURIComponent(userId)}`,
+    { method: "DELETE" }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Failed to delete transaction.");
+  }
+  return data;
+}

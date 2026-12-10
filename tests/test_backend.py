@@ -63,6 +63,7 @@ import validation  # noqa: E402
 import create_expense  # noqa: E402
 import list_expenses  # noqa: E402
 import update_expense  # noqa: E402
+import delete_expense  # noqa: E402
 import auth  # noqa: E402
 from botocore.exceptions import ClientError  # noqa: E402
 
@@ -402,6 +403,57 @@ class TestLambdaHandlers(unittest.TestCase):
                 "Query parameter 'userId' is required.",
             )
         mock_table.query.assert_not_called()
+
+    def test_update_expense_converts_expense_to_income(self):
+        mock_table = MagicMock()
+        mock_table.get_item.return_value = {
+            "Item": {
+                "PK": "USER#u_101",
+                "SK": "EXP#exp_1",
+                "createdAt": "2026-12-04T10:00:00Z",
+            }
+        }
+        update_expense.table = mock_table
+
+        event = {
+            "pathParameters": {"expenseId": "exp_1"},
+            "body": json.dumps(
+                {
+                    "userId": "u_101",
+                    "type": "income",
+                    "amount": 500,
+                    "category": "Pocket Money",
+                    "date": "2026-12-04",
+                    "note": "Fixed type",
+                }
+            ),
+        }
+        res = update_expense.lambda_handler(event, None)
+        self.assertEqual(res["statusCode"], 200)
+        body = json.loads(res["body"])
+        self.assertEqual(body["item"]["type"], "income")
+        self.assertTrue(body["item"]["SK"].startswith("INC#inc_"))
+        self.assertEqual(body["item"]["createdAt"], "2026-12-04T10:00:00Z")
+        mock_table.put_item.assert_called_once()
+        mock_table.delete_item.assert_called_once()
+
+    def test_delete_expense_success_and_not_found(self):
+        mock_table = MagicMock()
+        delete_expense.table = mock_table
+
+        event = {
+            "pathParameters": {"expenseId": "exp_1"},
+            "queryStringParameters": {"userId": "u_101"},
+        }
+        res = delete_expense.lambda_handler(event, None)
+        self.assertEqual(res["statusCode"], 200)
+        mock_table.delete_item.assert_called_once()
+
+        mock_table.delete_item.side_effect = ClientError(
+            {"Error": {"Code": "ConditionalCheckFailedException"}}, "DeleteItem"
+        )
+        res_missing = delete_expense.lambda_handler(event, None)
+        self.assertEqual(res_missing["statusCode"], 404)
 
 
 class TestAuthHandler(unittest.TestCase):

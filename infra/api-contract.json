@@ -5,7 +5,7 @@
   "apiBaseUrl": "https://yfnp4isfk3.execute-api.ap-south-1.amazonaws.com",
   "cors": {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type"
   },
   "dynamodb": {
@@ -85,8 +85,18 @@
       "method": "PUT",
       "path": "/expenses/{expenseId}",
       "lambdaHandler": "update_expense.lambda_handler",
-      "dynamoOperation": "update_item",
+      "dynamoOperation": "update_item | put_item + delete_item",
       "successStatus": 200
+    },
+    "deleteExpense": {
+      "method": "DELETE",
+      "path": "/expenses/{expenseId}",
+      "lambdaHandler": "delete_expense.lambda_handler",
+      "dynamoOperation": "delete_item",
+      "successStatus": 200,
+      "queryParameters": {
+        "userId": "string (required)"
+      }
     }
   }
 }

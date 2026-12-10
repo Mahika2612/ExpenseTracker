@@ -63,8 +63,8 @@
     editingId = item.expenseId;
     formTitle.textContent = txType === "income" ? "Edit Income" : "Edit Expense";
     setFormType(txType);
-    typeExpenseBtn.disabled = true;
-    typeIncomeBtn.disabled = true;
+    typeExpenseBtn.disabled = false;
+    typeIncomeBtn.disabled = false;
     fillSelect(categoryInput, txType === "income" ? INCOME_SOURCES : EXPENSE_CATEGORIES, item.category);
     amountInput.value = item.amount;
     dateInput.value = item.date;
@@ -102,9 +102,28 @@
         <td>${categoryBadgeHtml(item.category)}</td>
         <td>${item.note || "—"}</td>
         <td class="amount-cell ${isInc ? "text-income" : "text-expense"}">${isInc ? "+" : "-"}${formatCurrency(item.amount)}</td>
-        <td><button type="button" class="btn btn-secondary btn-sm">Edit</button></td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-secondary btn-sm edit-btn">Edit</button>
+          <button type="button" class="btn btn-ghost btn-sm del-btn" style="color:var(--expense);">Delete</button>
+        </td>
       `;
-      tr.querySelector("button").addEventListener("click", () => startEdit(item));
+      tr.querySelector(".edit-btn").addEventListener("click", () => startEdit(item));
+      tr.querySelector(".del-btn").addEventListener("click", async (e) => {
+        if (!confirm(`Delete ${item.category} (${formatCurrency(item.amount)})?`)) return;
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = "...";
+        try {
+          const data = await deleteTransaction(item.expenseId, user.userId);
+          showToast(globalToast, globalToastMsg, data.message || "Deleted.", "success");
+          if (editingId === item.expenseId) resetForm();
+          await loadTransactions();
+        } catch (err) {
+          showToast(globalToast, globalToastMsg, err.message, "error");
+          btn.disabled = false;
+          btn.textContent = "Delete";
+        }
+      });
       transactionTableBody.appendChild(tr);
     }
   }
