@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinLedger — Budgets &amp; Goals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2E26' stroke-width='2'%3E%3Crect x='2' y='5' width='20' height='14' rx='3'/%3E%3Cpath d='M16 12h4'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+
+    <main class="main-area">
+      <div id="globalToast" class="toast" role="alert"><span id="globalToastMsg"></span></div>
+
+      <div class="page-header">
+        <div>
+          <h2>Budgets, Goals &amp; Bills</h2>
+          <p>Set category limits, track savings jars, and mark recurring bills paid.</p>
+        </div>
+      </div>
+
+      <div class="planning-grid">
+        <!-- Category Budgets -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Category Budgets (This Month)</h3>
+          </div>
+          <form id="budgetForm" style="display:grid; grid-template-columns:1fr 95px auto; gap:8px; margin-bottom:14px;">
+            <select id="budgetCatSelect" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);"></select>
+            <input id="budgetLimitInput" type="number" min="100" step="100" placeholder="Limit ₹" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+            <button class="btn btn-primary btn-sm" type="submit">Set</button>
+          </form>
+          <div id="categoryBudgetsList"></div>
+        </div>
+
+        <!-- Savings Jars -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Savings Jars</h3>
+          </div>
+          <form id="jarForm" style="display:grid; gap:8px; margin-bottom:14px;">
+            <input id="jarNameInput" type="text" placeholder="Goal (e.g. Laptop Fund)" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <input id="jarTargetInput" type="number" min="100" placeholder="Target ₹" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+              <input id="jarSavedInput" type="number" min="0" placeholder="Saved ₹" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" />
+            </div>
+            <button class="btn btn-primary btn-sm btn-full" type="submit">+ Add Savings Goal</button>
+          </form>
+          <div id="jarsList"></div>
+        </div>
+
+        <!-- Recurring Bills -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recurring Bills</h3>
+          </div>
+          <form id="billForm" style="display:grid; gap:8px; margin-bottom:14px;">
+            <input id="billNameInput" type="text" placeholder="Bill (e.g. Wi-Fi, Rent)" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <input id="billAmtInput" type="number" min="1" step="0.01" placeholder="Amount ₹" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+              <input id="billDueDateInput" type="date" aria-label="Bill due date" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+            </div>
+            <button class="btn btn-primary btn-sm btn-full" type="submit">+ Add Recurring Bill</button>
+          </form>
+          <div id="billsList"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/planning.js"></script>
+</body>
+</html>

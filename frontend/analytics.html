@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinLedger — Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2E26' stroke-width='2'%3E%3Crect x='2' y='5' width='20' height='14' rx='3'/%3E%3Cpath d='M16 12h4'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar"></aside>
+
+    <main class="main-area">
+      <div id="globalToast" class="toast" role="alert"><span id="globalToastMsg"></span></div>
+
+      <div class="page-header">
+        <div>
+          <h2>Analytics &amp; Insights</h2>
+          <p>Monthly cashflow trends, expense categories, and income sources.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Monthly Income vs. Expenses</h3>
+          <span class="kpi-sub">Grouped by month (YYYY-MM)</span>
+        </div>
+        <div id="monthlyChartContainer" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Cashflow Ratio</h3>
+          <span id="cashflowLabel" class="kpi-sub">No transactions yet</span>
+        </div>
+        <div class="bar-track" aria-hidden="true">
+          <div id="incomeRatioBar" class="bar-income" style="width:50%"></div>
+          <div id="expenseRatioBar" class="bar-expense" style="width:50%"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.86rem; color:var(--text-secondary);">
+          <span id="incomeShareText">Income: 0%</span>
+          <span id="expenseShareText">Expenses: 0%</span>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Expenses by Category</h3></div>
+          <div id="expenseBreakdownList" class="breakdown-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Income by Source</h3></div>
+          <div id="incomeBreakdownList" class="breakdown-list"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/analytics.js"></script>
+</body>
+</html>
