@@ -668,9 +668,12 @@
     /* Planning Grid (Budgets, Jars, Bills) */
     .planning-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 18px;
     }
+    .planning-grid .card { min-width: 0; overflow: hidden; }
+    .planning-grid input,
+    .planning-grid select { min-width: 0; width: 100%; }
 
     .budget-item {
       padding: 12px 0;
@@ -1195,9 +1198,9 @@
             <div class="card-header">
               <h3 class="card-title">Category Budgets (This Month)</h3>
             </div>
-            <form id="budgetForm" style="display:flex; gap:8px; margin-bottom:14px;">
-              <select id="budgetCatSelect" style="flex:1; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);"></select>
-              <input id="budgetLimitInput" type="number" min="100" step="100" placeholder="Limit ₹" style="width:105px; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+            <form id="budgetForm" style="display:grid; grid-template-columns:1fr 95px auto; gap:8px; margin-bottom:14px;">
+              <select id="budgetCatSelect" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);"></select>
+              <input id="budgetLimitInput" type="number" min="100" step="100" placeholder="Limit ₹" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
               <button class="btn btn-primary btn-sm" type="submit">Set</button>
             </form>
             <div id="categoryBudgetsList"></div>
@@ -1210,11 +1213,11 @@
             </div>
             <form id="jarForm" style="display:grid; gap:8px; margin-bottom:14px;">
               <input id="jarNameInput" type="text" placeholder="Goal (e.g. Laptop Fund)" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
-              <div style="display:flex; gap:8px;">
-                <input id="jarTargetInput" type="number" min="100" placeholder="Target ₹" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
-                <input id="jarSavedInput" type="number" min="0" placeholder="Saved ₹" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" />
-                <button class="btn btn-primary btn-sm" type="submit">Add</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <input id="jarTargetInput" type="number" min="100" placeholder="Target ₹" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+                <input id="jarSavedInput" type="number" min="0" placeholder="Saved ₹" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" />
               </div>
+              <button class="btn btn-primary btn-sm btn-full" type="submit">+ Add Savings Goal</button>
             </form>
             <div id="jarsList"></div>
           </div>
@@ -1226,11 +1229,11 @@
             </div>
             <form id="billForm" style="display:grid; gap:8px; margin-bottom:14px;">
               <input id="billNameInput" type="text" placeholder="Bill (e.g. Wi-Fi, Rent)" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
-              <div style="display:flex; gap:8px;">
-                <input id="billAmtInput" type="number" min="1" step="0.01" placeholder="Amount ₹" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
-                <input id="billDueDateInput" type="date" aria-label="Bill due date" style="flex:1; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
-                <button class="btn btn-primary btn-sm" type="submit">Add</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <input id="billAmtInput" type="number" min="1" step="0.01" placeholder="Amount ₹" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
+                <input id="billDueDateInput" type="date" aria-label="Bill due date" style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-card); color:var(--text-primary);" required />
               </div>
+              <button class="btn btn-primary btn-sm btn-full" type="submit">+ Add Recurring Bill</button>
             </form>
             <div id="billsList"></div>
           </div>
@@ -1836,7 +1839,7 @@
               <span class="due-pill ${badgeCls}">${badgeText}</span>
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
-              <button class="btn btn-primary btn-sm bill-pay" type="button">${isPaidThisMonth ? "Paid Again" : "Mark Paid"}</button>
+              <button class="btn ${isPaidThisMonth ? "btn-secondary" : "btn-primary"} btn-sm bill-pay" type="button" ${isPaidThisMonth ? "disabled" : ""}>${isPaidThisMonth ? "Paid &#10003;" : "Mark Paid"}</button>
               <button class="btn btn-ghost btn-sm bill-del" type="button" title="Delete bill">&times;</button>
             </div>
           `;
