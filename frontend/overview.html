@@ -16,6 +16,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2E26' stroke-width='2'%3E%3Crect x='2' y='5' width='20' height='14' rx='3'/%3E%3Cpath d='M16 12h4'/%3E%3C/svg%3E"
   />
   <link rel="stylesheet" href="css/styles.css" />
+  <script>if (localStorage.getItem("finledgerTheme") === "dark") document.documentElement.setAttribute("data-theme", "dark");</script>
 </head>
 <body>
   <div class="app-shell">
@@ -38,23 +39,53 @@
         <div class="pulse-card">
           <div>
             <div class="pulse-top">
-              <span class="pulse-label">Net Income (Balance)</span>
+              <span class="pulse-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6EE7B7" stroke-width="2" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="3" />
+                  <path d="M16 12h4" />
+                </svg>
+                Net Income (Balance)
+              </span>
               <span id="healthBadge" class="health-pill">0% Saved</span>
             </div>
-            <div id="kpiNetIncome" class="pulse-balance">&#8377; 0.00</div>
+            <div id="kpiNetIncome" class="pulse-balance"><span class="skeleton skeleton-kpi"></span></div>
           </div>
           <div class="pulse-stats">
             <div class="pulse-mini">
-              <span>Total Income</span>
-              <strong id="kpiTotalIncome" style="color:#6EE7B7;">+&#8377; 0.00</strong>
+              <div class="pulse-mini-head">
+                <span class="pulse-mini-ico inc" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
+                </span>
+                <span>Total Income</span>
+              </div>
+              <strong id="kpiTotalIncome" style="color:#6EE7B7;"><span class="skeleton skeleton-kpi-sm"></span></strong>
             </div>
             <div class="pulse-mini">
-              <span>Total Expenses</span>
-              <strong id="kpiTotalExpense" style="color:#FCA5A5;">-&#8377; 0.00</strong>
+              <div class="pulse-mini-head">
+                <span class="pulse-mini-ico exp" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <line x1="7" y1="7" x2="17" y2="17" />
+                    <polyline points="17 7 17 17 7 17" />
+                  </svg>
+                </span>
+                <span>Total Expenses</span>
+              </div>
+              <strong id="kpiTotalExpense" style="color:#FCA5A5;"><span class="skeleton skeleton-kpi-sm"></span></strong>
             </div>
             <div class="pulse-mini">
-              <span>Top Spend</span>
-              <strong id="kpiTopCategory">—</strong>
+              <div class="pulse-mini-head">
+                <span class="pulse-mini-ico top" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                    <line x1="7" y1="7" x2="7.01" y2="7" />
+                  </svg>
+                </span>
+                <span>Top Spend</span>
+              </div>
+              <strong id="kpiTopCategory"><span class="skeleton skeleton-kpi-sm"></span></strong>
             </div>
           </div>
         </div>
@@ -64,9 +95,25 @@
             <h3 class="card-title">Smart Insights</h3>
           </div>
           <div id="insightsList" class="insight-list">
-            <div class="insight-item"><span class="insight-dot"></span><span>Loading insights...</span></div>
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
           </div>
         </div>
+      </div>
+
+      <div id="monthlyBudgetCard" class="card">
+        <div class="monthly-budget-row">
+          <div>
+            <h3 class="card-title">Monthly Budget Limit (<span id="monthlyBudgetMonth">—</span>)</h3>
+            <p class="kpi-sub">Track total monthly spending against your personal limit.</p>
+          </div>
+          <form id="monthlyBudgetForm" class="budget-inline-form">
+            <input id="monthlyBudgetInput" type="number" min="100" step="100" placeholder="Limit ₹ (e.g. 15000)" aria-label="Monthly budget limit" required />
+            <button class="btn btn-primary btn-sm" type="submit">Set Monthly Budget</button>
+            <button id="clearMonthlyBudgetBtn" class="btn btn-ghost btn-sm hidden" type="button">Clear</button>
+          </form>
+        </div>
+        <div id="monthlyBudgetProgressWrap"></div>
       </div>
 
       <div id="overviewGoalsCard" class="card hidden">

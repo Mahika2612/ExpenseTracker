@@ -47,7 +47,7 @@
         div.className = "budget-item";
         div.innerHTML = `
           <div class="budget-item-head">
-            <span>${cat}</span>
+            <span>${escapeHtml(cat)}</span>
             <span class="mono">${formatCurrency(spent)} / ${formatCurrency(limit)} <button class="btn btn-ghost btn-sm" type="button" title="Remove budget">&times;</button></span>
           </div>
           <div class="budget-track"><div class="budget-fill ${cls}" style="width:${pct}%"></div></div>
@@ -80,7 +80,7 @@
             </svg>
             <div style="flex:1; min-width:0;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:0.92rem;">${jar.name}</strong>
+                <strong style="font-size:0.92rem;">${escapeHtml(jar.name)}</strong>
                 <button class="btn btn-ghost btn-sm jar-del" type="button" title="Delete jar">&times;</button>
               </div>
               <div class="kpi-sub mono">${formatCurrency(jar.saved)} / ${formatCurrency(jar.target)} (${pct}%)</div>
@@ -150,9 +150,9 @@
         row.className = "bill-row";
         row.innerHTML = `
           <div>
-            <div style="font-weight:700; font-size:0.88rem;">${bill.name}</div>
+            <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(bill.name)}</div>
             <div class="kpi-sub mono">${formatCurrency(bill.amount)}</div>
-            <span class="due-pill ${badgeCls}">${badgeText}</span>
+            <span class="due-pill ${badgeCls}">${escapeHtml(badgeText)}</span>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn ${isPaidThisMonth ? "btn-secondary" : "btn-primary"} btn-sm bill-pay" type="button" ${isPaidThisMonth ? "disabled" : ""}>${isPaidThisMonth ? "Paid &#10003;" : "Mark Paid"}</button>
@@ -161,8 +161,7 @@
         `;
         row.querySelector(".bill-pay").addEventListener("click", async (e) => {
           const btn = e.currentTarget;
-          btn.disabled = true;
-          btn.textContent = "Logging...";
+          setButtonLoading(btn, true, "Logging...", "Mark Paid");
           try {
             await postTransaction({
               userId: user.userId,
@@ -180,8 +179,7 @@
             renderPlanning();
           } catch (err) {
             showToast(globalToast, globalToastMsg, err.message, "error");
-            btn.disabled = false;
-            btn.textContent = "Mark Paid";
+            setButtonLoading(btn, false, "", "Mark Paid");
           }
         });
         row.querySelector(".bill-del").addEventListener("click", () => {

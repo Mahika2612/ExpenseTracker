@@ -73,12 +73,12 @@
     amountInput.focus();
   }
 
-  function applyLedgerFilters() {
+  function getFilteredItems() {
     const q = searchNote.value.trim().toLowerCase();
     const cat = filterCategory.value;
     const dt = filterDate.value;
 
-    const filtered = allItemsCache.filter((item) => {
+    return allItemsCache.filter((item) => {
       const txType = item.type || "expense";
       if (activeFilterType && txType !== activeFilterType) return false;
       if (cat && item.category !== cat) return false;
@@ -86,9 +86,34 @@
       if (q && !(item.note || "").toLowerCase().includes(q) && !item.category.toLowerCase().includes(q)) return false;
       return true;
     });
+  }
+
+  function resetAllFilters() {
+    activeFilterType = "";
+    typeFilterBtns.forEach((b) => b.classList.toggle("active", b.dataset.type === ""));
+    filterCategory.value = "";
+    filterDate.value = "";
+    searchNote.value = "";
+    applyLedgerFilters();
+  }
+
+  function applyLedgerFilters() {
+    const filtered = getFilteredItems();
 
     if (!filtered.length) {
-      transactionTableBody.innerHTML = '<tr><td colspan="6" class="empty-state">No transactions match your filters.</td></tr>';
+      const hasFilters = Boolean(activeFilterType || filterCategory.value || filterDate.value || searchNote.value.trim());
+      transactionTableBody.innerHTML = `<tr><td colspan="6">${emptyStateHtml({
+        title: hasFilters ? "No matching transactions" : "No transactions yet",
+        subtitle: hasFilters
+          ? "Try clearing your active filters or search query."
+          : "Use the form on the left to add your first expense or income.",
+        actionLabel: hasFilters ? "Reset Filters" : "+ Add Entry",
+        actionId: hasFilters ? "emptyResetFiltersBtn" : "emptyFocusFormBtn",
+      })}</td></tr>`;
+      const resetFiltersBtn = document.getElementById("emptyResetFiltersBtn");
+      if (resetFiltersBtn) resetFiltersBtn.addEventListener("click", resetAllFilters);
+      const focusFormBtn = document.getElementById("emptyFocusFormBtn");
+      if (focusFormBtn) focusFormBtn.addEventListener("click", () => amountInput.focus());
       return;
     }
 
@@ -97,10 +122,10 @@
       const isInc = (item.type || "expense") === "income";
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>${item.date}</td>
+        <td>${escapeHtml(item.date)}</td>
         <td class="${isInc ? "text-income" : "text-expense"}" style="font-weight:700;">${isInc ? "Income" : "Expense"}</td>
         <td>${categoryBadgeHtml(item.category)}</td>
-        <td>${item.note || "—"}</td>
+        <td>${escapeHtml(item.note || "—")}</td>
         <td class="amount-cell ${isInc ? "text-income" : "text-expense"}">${isInc ? "+" : "-"}${formatCurrency(item.amount)}</td>
         <td style="white-space:nowrap;">
           <button type="button" class="btn btn-secondary btn-sm edit-btn">Edit</button>
@@ -111,8 +136,7 @@
       tr.querySelector(".del-btn").addEventListener("click", async (e) => {
         if (!confirm(`Delete ${item.category} (${formatCurrency(item.amount)})?`)) return;
         const btn = e.currentTarget;
-        btn.disabled = true;
-        btn.textContent = "...";
+        setButtonLoading(btn, true, "...", "Delete");
         try {
           const data = await deleteTransaction(item.expenseId, user.userId);
           showToast(globalToast, globalToastMsg, data.message || "Deleted.", "success");
@@ -120,8 +144,7 @@
           await loadTransactions();
         } catch (err) {
           showToast(globalToast, globalToastMsg, err.message, "error");
-          btn.disabled = false;
-          btn.textContent = "Delete";
+          setButtonLoading(btn, false, "...", "Delete");
         }
       });
       transactionTableBody.appendChild(tr);
@@ -171,8 +194,7 @@
     }
 
     const prev = submitBtn.textContent;
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Saving...";
+    setButtonLoading(submitBtn, true, "Saving...", prev);
 
     const payload = {
       userId: user.userId,
@@ -183,18 +205,22 @@
       note: noteInput.value.trim(),
     };
 
+    let savedOk = false;
     try {
       const data = editingId
         ? await updateTransaction(editingId, payload)
         : await postTransaction(payload);
       showToast(globalToast, globalToastMsg, data.message || "Saved.", "success");
       resetForm();
+      savedOk = true;
       await loadTransactions();
     } catch (err) {
       showToast(globalToast, globalToastMsg, err.message, "error");
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = prev;
+      if (!savedOk) {
+        submitBtn.textContent = prev;
+      }
     }
   });
 
@@ -207,19 +233,16 @@
   filterCategory.addEventListener("change", applyLedgerFilters);
   filterDate.addEventListener("change", applyLedgerFilters);
   searchNote.addEventListener("input", applyLedgerFilters);
-  clearFiltersBtn.addEventListener("click", () => {
-    activeFilterType = "";
-    typeFilterBtns.forEach((b) => b.classList.toggle("active", b.dataset.type === ""));
-    filterCategory.value = "";
-    filterDate.value = "";
-    searchNote.value = "";
-    applyLedgerFilters();
-  });
+  clearFiltersBtn.addEventListener("click", resetAllFilters);
 
   exportCsvBtn.addEventListener("click", () => {
-    if (!allItemsCache.length) return;
+    const rowsToExport = getFilteredItems();
+    if (!rowsToExport.length) {
+      showToast(globalToast, globalToastMsg, "No transactions available to export.", "error");
+      return;
+    }
     const rows = [["Date", "Type", "Category", "Note", "Amount"]];
-    for (const item of allItemsCache) {
+    for (const item of rowsToExport) {
       rows.push([item.date, item.type || "expense", item.category, `"${String(item.note || "").replace(/"/g, '""')}"`, item.amount]);
     }
     const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -229,6 +252,7 @@
     a.download = `finledger_${user.userId}_${getTodayISO()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    showToast(globalToast, globalToastMsg, `Exported ${rowsToExport.length} transaction(s) to CSV.`, "success");
   });
 
   fillSelect(filterCategory, ["", ...new Set([...EXPENSE_CATEGORIES, ...INCOME_SOURCES])]);

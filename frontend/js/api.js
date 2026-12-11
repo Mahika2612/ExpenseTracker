@@ -38,15 +38,58 @@ function hideToast(el) {
   el.className = "toast";
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function setButtonLoading(btn, isLoading, loadingText, idleText) {
+  if (!btn) return;
+  if (isLoading) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${escapeHtml(loadingText)}</span>`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = idleText;
+  }
+}
+
+function emptyStateHtml({ title, subtitle, actionLabel = "", actionHref = "", actionId = "" }) {
+  const actionHtml = actionLabel
+    ? (actionHref
+      ? `<a href="${escapeHtml(actionHref)}" class="btn btn-primary btn-sm">${escapeHtml(actionLabel)}</a>`
+      : `<button ${actionId ? `id="${escapeHtml(actionId)}"` : ""} type="button" class="btn btn-secondary btn-sm">${escapeHtml(actionLabel)}</button>`)
+    : "";
+  return `
+    <div class="empty-state-box">
+      <div class="empty-state-svg" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M3 10h18" />
+          <path d="M8 15h4" />
+        </svg>
+      </div>
+      <div class="empty-state-title">${escapeHtml(title)}</div>
+      <div class="empty-state-sub">${escapeHtml(subtitle)}</div>
+      ${actionHtml}
+    </div>
+  `;
+}
+
 function categoryBadgeHtml(cat) {
-  const slug = String(cat || "Other").replace(/\s+/g, "-");
+  const safeCat = escapeHtml(cat || "Other");
+  const slug = String(cat || "Other").replace(/\s+/g, "-").replace(/[^a-zA-Z0-9_-]/g, "");
   const svg = CAT_SVGS[cat] || CAT_SVGS.Other;
   return `
     <span class="cat-cell">
       <span class="cat-ico ico-${slug}">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg>
       </span>
-      <span>${cat}</span>
+      <span>${safeCat}</span>
     </span>
   `;
 }
@@ -151,10 +194,10 @@ function initSidebar(activePage) {
       </div>
       <div class="sidebar-user">
         <div class="user-chip">
-          <div class="avatar">${displayName.charAt(0).toUpperCase()}</div>
+          <div class="avatar">${escapeHtml(displayName.charAt(0).toUpperCase())}</div>
           <div class="user-meta">
-            <div class="name">${displayName}</div>
-            <div class="handle">@${user.userId}</div>
+            <div class="name">${escapeHtml(displayName)}</div>
+            <div class="handle">@${escapeHtml(user.userId)}</div>
           </div>
         </div>
         <button id="logoutBtn" class="logout-btn" type="button">Sign Out</button>

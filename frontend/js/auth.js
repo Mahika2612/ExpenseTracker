@@ -67,8 +67,7 @@
     }
 
     const prev = authSubmitBtn.textContent;
-    authSubmitBtn.disabled = true;
-    authSubmitBtn.textContent = authMode === "register" ? "Creating Account..." : "Signing In...";
+    setButtonLoading(authSubmitBtn, true, authMode === "register" ? "Creating Account..." : "Signing In...", prev);
 
     try {
       const endpoint = authMode === "register" ? "/auth/register" : "/auth/login";
@@ -87,8 +86,7 @@
     } catch (err) {
       showToast(authToast, authToastMsg, err.message, "error");
     } finally {
-      authSubmitBtn.disabled = false;
-      authSubmitBtn.textContent = prev;
+      setButtonLoading(authSubmitBtn, false, "", prev);
     }
   });
 })();
