@@ -185,6 +185,7 @@
           }
         });
         row.querySelector(".bill-del").addEventListener("click", () => {
+          if (!confirm(`Remove recurring bill "${bill.name}" (${formatCurrency(bill.amount)})?`)) return;
           bills.splice(idx, 1);
           saveStore(user.userId, "bills", bills);
           renderPlanning();

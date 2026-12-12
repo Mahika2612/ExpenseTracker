@@ -41,6 +41,11 @@
   --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
 }
 
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
